@@ -153,15 +153,8 @@ export default function StudentQuizTake() {
         />
       );
     }
-    if (!started) return <StartCard quiz={quiz} loading={startAttempt.loading} onStart={start} />;
-    if (!ready) {
-      return (
-        <View style={{ gap: SPACE.lg }}>
-          <Text style={[TYPE.muted, { textAlign: "center" }]}>Loading the questions…</Text>
-          <ActionButton label="Try again" variant="secondary" onPress={refetch} />
-        </View>
-      );
-    }
+    // Start loads the questions before it marks the quiz started, so there is no in-between screen.
+    if (!ready) return <StartCard quiz={quiz} loading={startAttempt.loading} onStart={start} />;
     return (
       <View style={{ gap: SPACE.lg }}>
         <ProgressBar value={answeredCount / quiz.questions.length} label={`${answeredCount}/${quiz.questions.length} answered`} />
