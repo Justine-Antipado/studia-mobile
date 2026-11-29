@@ -316,7 +316,7 @@ interface yet (see "Known gaps"). The endpoints they need:
 | Transcribe an uploaded video | (internal, triggered by the material upload) | Async; the material's `state` goes `processing` → `ready`/`failed`. |
 | Summarize a lesson / transcript | `POST /ai/summary` | `{ sourceId, mode: "bullets"\|"tldr"\|"mindmap" }`. Cache by `sourceId` + mode until the source changes; a "Regenerate" action must be able to bypass that cache. |
 | Generate a quiz | `POST /ai/quiz` | `{ topic, count, difficulty }` → Multiple Choice only. The app always sends `difficulty: "Medium"`; the instructor does not choose it. |
-| Chat | `POST /ai/chat` | `{ messages }`, streaming preferred. |
+| Chat | `POST /ai/chat` | `{ classId?, threadId?, message, file?: { path, followUp? } }` → `{ threadId, reply }`. The app sends the last file again with later questions, marked `followUp`; if that file is gone the server answers without it. With `classId`, server MUST check the caller owns the class or is enrolled in it, give the model only that class's lessons (students: `ready` ones) and tell it to answer from those (and the attached file) only. Without it: general study chat with no lesson access. `file.path` MUST be inside the caller's own `submissions/<uid>/ai/` folder; PDF/JPEG/PNG by content, ≤ 10 MB; only the newest 5 uploads per user are kept. Each thread stays inside its class (or general). History is read server-side, never sent by the client. |
 | Study planner | `POST /student/planner/regenerate` | Same endpoint as the planner above. |
 
 ### Lesson videos (links)

@@ -54,8 +54,12 @@ Supabase implementation. `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_
 - **Mobile session**: `src/core/data/storage/session-store.ts` is a tiny `useSyncExternalStore`
   store (`setUser`, `useUser`). Ending a session goes through `core/logic/sign-out.ts`, which also
   purges the caches.
-- **AI features** (assistant chat, AI quiz generator) have no backend yet. They report that they are
-  unavailable instead of faking answers. See `docs/dipanakaconnect-sa-db-audit.md`.
+- **AI features** run in `studia-api` (`api/ai/chat|quiz|summarize`; the provider key stays on the
+  server). The AI tab has a class dropdown. With a class selected the server checks the caller teaches
+  or is enrolled in it, then answers from that class's lessons only (`src/lib/class-lessons.ts`,
+  `lesson-context.ts`) — keep that mode narrow and never mix classes. With no class it is a general
+  study chat with no lesson access. A PDF or image can be attached (uploaded to
+  `submissions/<uid>/ai/`, checked in `chat-attachment.ts`).
 - **Admin** (`studia-admin`) is on the real database too, no mock. `src/core/data/api.js` is the only
   module UI code may call. Sign-in goes through `remoteAuth.js` (Supabase Auth + `studia-api`); every
   other page calls the `admin_*` SECURITY DEFINER functions of migration 025 through `remoteAdmin.js`

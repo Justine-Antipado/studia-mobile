@@ -1,61 +1,50 @@
-// ai-chat-composer.tsx — suggestion chips + the message input row for the AI assistant screen.
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+// ai-chat-composer.tsx — the attached file (if any) and the message input row of the AI assistant.
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import type { ChatAttachment } from "@/features/shared-screens/logic/ai-attachment";
+import { AttachmentRow } from "@/shared/components/ui/attachment-row";
 import { Icon } from "@/shared/components/ui/icon";
 import { C } from "@/shared/constants/studia-colors";
 import { FONT, RADIUS, SPACE, BUTTON } from "@/shared/constants/tokens";
-import { useKeyboardVisible } from "@/shared/hooks/use-keyboard";
 
 export function AiChatComposer({
-  suggestions,
   input,
   onChangeInput,
   onSend,
+  file,
+  onAttach,
+  onRemoveFile,
   disabled = false,
 }: {
-  suggestions: readonly string[];
   input: string;
   onChangeInput: (text: string) => void;
-  onSend: (textToSend?: string) => void;
-  /** True while a reply is on its way: blocks a second send. */
+  onSend: () => void;
+  file: ChatAttachment | null;
+  onAttach: () => void;
+  onRemoveFile: () => void;
+  /** True while a reply is on its way: blocks a second send and changing the file. */
   disabled?: boolean;
 }) {
-  // Chips would eat the little room the keyboard leaves, so they hide while typing (E3).
-  // The keyboard flag matters on top of `focused`: the field can lose focus while the keyboard is
-  // still on screen (tapping the thread, the OS dismiss arrow), and the chips used to pop back in
-  // over the keyboard for that moment.
-  const [focused, setFocused] = useState(false);
-  const keyboardVisible = useKeyboardVisible();
-  const showChips = !focused && !keyboardVisible && !input;
+  // A file can be sent with nothing typed.
+  const canSend = !disabled && (!!input.trim() || !!file);
 
   return (
     <View style={s.area}>
-      {showChips ? (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.sugRow}
-        keyboardShouldPersistTaps="handled"
-        style={s.sugScroll}
-      >
-        {suggestions.map((sug) => (
-          <Pressable
-            key={sug}
-            onPress={() => !disabled && onSend(sug)}
-            style={s.sugChip}
-            accessibilityRole="button"
-            accessibilityLabel={sug}
-          >
-            <Text style={s.sugText} numberOfLines={1}>
-              {sug}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      {file ? (
+        <View style={s.file}>
+          <AttachmentRow attachment={file} onRemove={onRemoveFile} />        </View>
       ) : null}
 
       <View style={s.inputRow}>
+        <Pressable
+          onPress={() => !disabled && onAttach()}
+          disabled={disabled}
+          style={s.attachBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Attach a PDF or image"
+        >
+          <Icon name="attach" size="lg" color={disabled ? C.muted : C.primaryDark} />
+        </Pressable>
         <View style={s.inputBox}>
           <TextInput
             value={input}
@@ -65,19 +54,17 @@ export function AiChatComposer({
             style={s.input}
             multiline
             textAlignVertical="center"
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
             accessibilityLabel="Message STUDIA AI"
           />
         </View>
         <Pressable
-          onPress={() => !disabled && onSend()}
-          disabled={disabled}
-          style={[s.sendBtn, (!input.trim() || disabled) && { backgroundColor: C.lavender }]}
+          onPress={() => canSend && onSend()}
+          disabled={!canSend}
+          style={[s.sendBtn, !canSend && { backgroundColor: C.lavender }]}
           accessibilityRole="button"
           accessibilityLabel="Send"
         >
-          <Icon name="send" size="md" color={input.trim() ? C.white : C.primaryDark} />
+          <Icon name="send" size="md" color={canSend ? C.white : C.primaryDark} />
         </Pressable>
       </View>
     </View>
@@ -86,18 +73,23 @@ export function AiChatComposer({
 
 const s = StyleSheet.create({
   area: { gap: SPACE.sm, paddingTop: SPACE.xs + 2 },
-  sugScroll: { flexGrow: 0 },
-  sugRow: { gap: SPACE.sm, paddingHorizontal: SPACE.xs, paddingRight: SPACE.lg },
-  sugChip: {
-    backgroundColor: C.lavenderSoft,
+  file: {
+    backgroundColor: C.white,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: C.border,
     paddingHorizontal: SPACE.md,
-    minHeight: 34,
-    justifyContent: "center",
-    paddingVertical: SPACE.xs + 1,
-    borderRadius: RADIUS.pill,
+    paddingVertical: SPACE.xs,
   },
-  sugText: { color: C.primaryDark, fontSize: 12, fontFamily: FONT.semibold },
   inputRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACE.sm },
+  attachBtn: {
+    width: BUTTON.height - 4,
+    height: BUTTON.height - 4,
+    borderRadius: (BUTTON.height - 4) / 2,
+    backgroundColor: C.lavenderSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   inputBox: {
     flex: 1,
     backgroundColor: C.white,

@@ -1,7 +1,14 @@
-// Pulls the readable text out of Word and PowerPoint files (.docx / .pptx are zip archives of XML),
-// so the AI can summarise them. Legacy binary .doc / .ppt are not supported. PDFs do not go through
-// here: Gemini reads them directly.
+// Pulls the readable text out of lesson files for the AI. Word and PowerPoint (.docx / .pptx) are zip
+// archives of XML; legacy binary .doc / .ppt are not supported. PDF text is used by the class chat
+// only: the summariser hands the whole PDF to Gemini instead, which also reads scanned pages.
 import JSZip from "jszip";
+
+export async function extractPdfText(data: ArrayBuffer): Promise<string> {
+  // Loaded on demand: only a chat over a PDF lesson needs the PDF engine.
+  const { extractText } = await import("unpdf");
+  const { text } = await extractText(new Uint8Array(data), { mergePages: true });
+  return text.trim();
+}
 
 const decode = (s: string) =>
   s

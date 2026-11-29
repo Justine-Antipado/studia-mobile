@@ -1,5 +1,5 @@
 // Gemini's native generateContent API. Needed for what the OpenAI-compatible endpoint cannot carry:
-// a PDF (inline base64) or a YouTube video by URL (Gemini watches and listens to it, so videos
+// a PDF or image (inline base64, also used for files attached to the chat) or a YouTube video by URL (Gemini watches and listens to it, so videos
 // without captions work too). Only available when the provider is Gemini.
 import type { Completion } from "./ai.js";
 import { ApiError } from "./http.js";
@@ -24,6 +24,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function completeNative(opts: {
   system: string;
   parts: NativePart[];
+  /** Earlier turns of a conversation, oldest first. */
+  history?: { role: "user" | "assistant" | "system"; content: string }[];
+  /** Default true (the summariser parses the answer). False for a chat reply in plain text. */
+  json?: boolean;
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
@@ -33,7 +37,7 @@ export async function completeNative(opts: {
   if (!key) throw unavailable("The AI assistant is not set up on the server yet.");
   const base = process.env.AI_BASE_URL || GEMINI_HOST;
   if (!base.includes(GEMINI_HOST)) {
-    throw unavailable("Summarising videos and PDFs needs the Gemini provider (AI_BASE_URL).");
+    throw unavailable("Reading videos and files needs the Gemini provider (AI_BASE_URL).");
   }
   const model = process.env.AI_MODEL || DEFAULT_MODEL;
 
@@ -51,9 +55,12 @@ export async function completeNative(opts: {
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: opts.system }] },
-          contents: [{ role: "user", parts: opts.parts }],
+          contents: [
+            ...(opts.history ?? []).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+            { role: "user", parts: opts.parts },
+          ],
           generationConfig: {
-            responseMimeType: "application/json",
+            ...(opts.json === false ? {} : { responseMimeType: "application/json" }),
             maxOutputTokens: opts.maxTokens ?? 2500,
             temperature: opts.temperature ?? 0.3,
             ...(opts.lowMediaResolution ? { mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}),

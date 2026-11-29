@@ -1,39 +1,47 @@
-// ai-assistant-screen.tsx — chat with STUDIA AI. One implementation, role-aware via `role`
-// (suggestions and subtitle come from CHAT_CONFIG[role]).
+// ai-assistant-screen.tsx — the AI tab. One implementation, role-aware via `role`.
+// The dropdown picks what the chat is about: no class (general study chat) or one class, which the
+// server answers from that class's lessons only. A PDF or image can be attached either way.
 // Replies come from studia-api (ai-chat-repository); the AI key never ships in the app.
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useUser } from "@/core/data/storage/session-store";
 import type { Role } from "@/core/types/role";
-import { aiChatRepository } from "@/features/shared-screens/data/ai-chat-repository";
 import { AiChatComposer } from "@/features/shared-screens/components/ai-chat-composer";
-import { AiChatThread, type ChatMessage } from "@/features/shared-screens/components/ai-chat-thread";
+import { AiChatThread } from "@/features/shared-screens/components/ai-chat-thread";
+import { pickChatAttachment } from "@/features/shared-screens/logic/ai-attachment";
+import { useAiChat } from "@/features/shared-screens/logic/ai-chat-store";
+import { CustomDropdown, type DropdownOption } from "@/shared/components/ui/dropdown";
 import { Icon } from "@/shared/components/ui/icon";
 import { Screen } from "@/shared/components/ui/screen";
+import { useToast } from "@/shared/components/ui/toast";
 import { C } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
 
-const CHAT_CONFIG: Record<Role, { subtitle: string; suggestions: string[] }> = {
-  instructor: {
-    subtitle: "Ask anything about your classes",
-    suggestions: ["Lesson plan draft", "Quiz generation", "Class summary"],
-  },
-  student: {
-    subtitle: "Ask anything about your lessons",
-    suggestions: ["Quiz me on…", "Plan my week", "Show my weak topics"],
-  },
-};
+const GENERAL = "~general";
 
-export function AiAssistantScreen({ role }: { role: Role }) {
-  const cfg = CHAT_CONFIG[role];
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+export function AiAssistantScreen({
+  role,
+  classes,
+}: {
+  role: Role;
+  /** Undefined while loading: the general chat works without it. */
+  classes: DropdownOption<string>[] | undefined;
+}) {
+  const owner = useUser()?.email ?? "";
+  const [selected, setSelected] = useState<string>(GENERAL);
+  // A class that is gone (left, archived) falls back to general; a list that is still loading does not.
+  const gone = !!classes && !classes.some((c) => c.value === selected);
+  const classId = selected === GENERAL || gone ? null : selected;
+  const options = useMemo<DropdownOption<string>[]>(
+    () => [{ value: GENERAL, label: "No class (general)" }, ...(classes ?? [])],
+    [classes],
+  );
+
+  const { messages, sending, file, send: sendMessage, attach, removeFile } = useAiChat(owner, classId);
   const [input, setInput] = useState("");
-  const [sending, setSending] = useState(false);
-  const threadId = useRef<string | null>(null);
-  const sendingRef = useRef(false);
-  const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const toast = useToast();
 
   // Keyboard avoidance now comes from Screen (KeyboardAvoidingView, "padding" on both platforms):
   // the old manual measureInWindow/screenY padding double-counted or read 0 under Android
@@ -51,34 +59,17 @@ export function AiAssistantScreen({ role }: { role: Role }) {
     return () => clearTimeout(id);
   }, [messages.length]);
 
-  const send = useCallback(
-    async (textToSend?: string) => {
-      const q = (textToSend ?? input).trim();
-      if (!q || sendingRef.current) return;
-      sendingRef.current = true;
-      setSending(true);
-      const stamp = Date.now();
-      const pendingId = `${stamp}-ai`;
-      setMessages((prev) => [
-        ...prev,
-        { id: String(stamp), from: "user", text: q },
-        { id: pendingId, from: "ai", text: "Thinking…" },
-      ]);
-      if (!textToSend) setInput("");
+  const send = useCallback(() => {
+    if (sending) return;
+    setInput("");
+    void sendMessage(input);
+  }, [input, sending, sendMessage]);
 
-      // No history: the server keeps the thread (ai_chat_messages) and reads it back itself.
-      const res = await aiChatRepository.send({ threadId: threadId.current, message: q });
-      sendingRef.current = false;
-      if (!alive.current) return;
-      setSending(false);
-      if (res.ok) threadId.current = res.value.threadId;
-      const text = res.ok ? res.value.reply : res.error.message;
-      const id = res.ok ? pendingId : `${stamp}-err`;
-      setMessages((prev) => prev.map((m) => (m.id === pendingId ? { id, from: "ai", text } : m)));
-    },
-    // `messages` is no longer read here (the server owns the thread), only updated functionally.
-    [input],
-  );
+  const pickFile = useCallback(async () => {
+    const { attachment, error } = await pickChatAttachment();
+    if (error) toast.show(error, { tone: "red" });
+    if (attachment) attach(attachment);
+  }, [attach, toast]);
 
   return (
     <Screen role={role} scroll={false} tabScreen contentStyle={s.fixed} scope={`${role}/ai`}>
@@ -87,16 +78,28 @@ export function AiAssistantScreen({ role }: { role: Role }) {
           <View style={s.avatar}>
             <Icon name="sparkles" size="md" color={C.white} />
           </View>
-          <View style={s.flex}>
-            <Text style={TYPE.h2}>STUDIA AI</Text>
-            <Text style={TYPE.muted} numberOfLines={1}>
-              {cfg.subtitle}
-            </Text>
-          </View>
+          <Text style={TYPE.h2}>STUDIA AI</Text>
+        </View>
+        <View style={s.picker}>
+          {/* The full-width "field" box, so its length does not change with the chosen name. */}
+          <CustomDropdown
+            sheetTitle="Choose a class"
+            options={options}
+            value={classId ?? GENERAL}
+            onChange={setSelected}
+          />
         </View>
 
         <AiChatThread messages={messages} listRef={listRef} />
-        <AiChatComposer suggestions={cfg.suggestions} input={input} onChangeInput={setInput} onSend={send} disabled={sending} />
+        <AiChatComposer
+          input={input}
+          onChangeInput={setInput}
+          onSend={send}
+          file={file}
+          onAttach={pickFile}
+          onRemoveFile={removeFile}
+          disabled={sending}
+        />
       </View>
     </Screen>
   );
@@ -114,4 +117,5 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  picker: { paddingBottom: SPACE.xs },
 });

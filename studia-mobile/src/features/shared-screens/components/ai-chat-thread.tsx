@@ -7,7 +7,7 @@ import { Icon } from "@/shared/components/ui/icon";
 import { C } from "@/shared/constants/studia-colors";
 import { FONT, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
 
-export type ChatMessage = { id: string; from: "user" | "ai"; text: string };
+export type ChatMessage = { id: string; from: "user" | "ai"; text: string; /** The file sent with it. */ fileName?: string };
 
 export function AiChatThread({
   messages,
@@ -35,6 +35,14 @@ export function AiChatThread({
                 <Text style={s.aiBadgeText}>AI-generated</Text>
               </View>
             )}
+            {m.fileName ? (
+              <View style={s.fileLine}>
+                <Icon name="attach" size="sm" color={C.white} />
+                <Text style={s.fileName} numberOfLines={1}>
+                  {m.fileName}
+                </Text>
+              </View>
+            ) : null}
             <Text style={[s.msgText, { color: isUser ? C.white : C.text }]}>{m.text}</Text>
           </View>
         );
@@ -60,5 +68,7 @@ const s = StyleSheet.create({
     borderRadius: RADIUS.md,
   },
   aiBadgeText: { color: C.primary, fontSize: 10.5, fontFamily: FONT.semibold },
+  fileLine: { flexDirection: "row", alignItems: "center", gap: SPACE.xs },
+  fileName: { flexShrink: 1, color: C.white, fontSize: 12, fontFamily: FONT.semibold },
   msgText: { fontSize: 13.5, lineHeight: 20, fontFamily: FONT.regular },
 });

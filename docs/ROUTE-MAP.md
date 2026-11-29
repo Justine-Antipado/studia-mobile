@@ -76,7 +76,7 @@ header, not the tab bar.
   courses                                     tab
   todo                                        tab
   planner                                     tab
-  ai                                          tab   segments: Chat · Summarizer · Practice
+  ai                                          tab   chat; dropdown: no class (general) or a class; PDF/image attach
 
 Stack sub pages                                     back fallback
   account                                           → /student/home       (opened from the header avatar)
@@ -118,7 +118,7 @@ not the tab bar.
 (tabs)
   home (analytics overview)                   tab
   classes                                     tab
-  ai                                          tab
+  ai                                          tab   same chat as the student AI tab
 
 Stack sub pages                                     back fallback
   account                                           → /instructor/home   (opened from the header avatar)
