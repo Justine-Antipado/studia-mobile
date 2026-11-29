@@ -64,7 +64,7 @@ function AppListInner<T extends Identifiable>({
     [rowHeight],
   );
 
-  return (
+  const list = (
     <FlatList
       data={data as T[]}
       keyExtractor={keyExtractor}
@@ -93,7 +93,12 @@ function AppListInner<T extends Identifiable>({
       removeClippedSubviews={Platform.OS === "ios"}
     />
   );
+  // The bleed lives on a wrapper, not on FlatList's own `style` (react-native-web applies that to
+  // two nested elements, which would double the negative margin).
+  return horizontal ? list : <View style={s.bleed}>{list}</View>;
 }
+
+const SHADOW_ROOM = SPACE.lg;
 
 const keyExtractor = (item: Identifiable) => item.id;
 
@@ -102,6 +107,11 @@ export const AppList = memo(AppListInner) as typeof AppListInner;
 
 const s = StyleSheet.create({
   gap: { height: SPACE.md, width: SPACE.md },
-  content: { paddingBottom: SPACE.xl, flexGrow: 1 },
+  // A list clips whatever it draws outside its own bounds, and card / button shadows reach past
+  // the card edge, so at the exact content width they were cut off into a hard-edged rectangle
+  // (the "ghost shadow" behind Join Class). The list is widened by SHADOW_ROOM on each side and
+  // its content padded back by the same amount, so the layout is unchanged and the shadows fit.
+  bleed: { flex: 1, marginHorizontal: -SHADOW_ROOM },
+  content: { paddingBottom: SPACE.xl, flexGrow: 1, paddingHorizontal: SHADOW_ROOM },
   horizontalContent: { paddingRight: SPACE.lg },
 });
