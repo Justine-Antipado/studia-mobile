@@ -1,4 +1,5 @@
-// ai-quiz-screen.tsx — AI Quiz Synthesizer: Multiple Choice only.
+// ai-quiz-screen.tsx — AI Quiz Synthesizer: Multiple Choice only. The questions come only from the
+// chosen class's lessons (studia-api reads them); the topic is an optional focus inside them.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -43,8 +44,16 @@ export default function AiQuizScreen() {
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
+  // Questions belong to the class whose lessons they came from, so a new class starts over.
+  const changeClass = (next: string) => {
+    if (next === classId) return;
+    setClassId(next);
+    setQuestions([]);
+    setError(null);
+  };
+
   const generate = async () => {
-    if (!topic.trim()) return setError("Enter a topic first.");
+    if (!classId) return setError("Choose a class first. The questions come from its lessons.");
     const count = Number(countText);
     if (!Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS) {
       return setError(`Number of questions must be a whole number from 1 to ${MAX_QUESTIONS}.`);
@@ -52,7 +61,7 @@ export default function AiQuizScreen() {
     setError(null);
     setLoading(true);
     try {
-      const result = await generateQuiz({ topic: topic.trim(), count });
+      const result = await generateQuiz({ classId, topic: topic.trim(), count });
       if (alive.current) setQuestions(result);
     } catch (e) {
       if (alive.current) setError(e instanceof Error ? e.message : "Couldn't generate the quiz. Check your connection and try again.");
@@ -62,8 +71,10 @@ export default function AiQuizScreen() {
   };
 
   const save = async (publish: boolean) => {
+    const cls = classes.data?.find((c) => c.id === classId);
+    const title = `AI Quiz: ${topic.trim() || cls?.title || "Lessons"}`;
     const result = await createQuiz.run({
-      draft: { title: `AI Quiz: ${topic.trim()}`, classId, questions, source: "ai" },
+      draft: { title, classId, questions, source: "ai" },
       publish,
     });
     if (!result.ok) {
@@ -76,16 +87,24 @@ export default function AiQuizScreen() {
 
   return (
     <Screen role="instructor" scope="instructor/ai-quiz">
-      <PageTitle title="AI Quiz" subtitle="Generate questions, review them, then save." onBack={goBack} />
-
-      <FormField label="Topic" value={topic} onChangeText={setTopic} placeholder="e.g. Network security basics" maxLength={80} />
+      <PageTitle title="AI Quiz" subtitle="Generate questions from your class's lessons, review them, then save." onBack={goBack} />
 
       <CustomDropdown
         label="Class"
         placeholder="Choose a class"
         options={classOptions}
         value={classId ?? ""}
-        onChange={setClassId}
+        onChange={changeClass}
+        helper="Questions come only from this class's lessons."
+      />
+
+      <FormField
+        label="Topic (optional)"
+        value={topic}
+        onChangeText={setTopic}
+        placeholder="e.g. Network security basics"
+        maxLength={80}
+        helper="Narrows the quiz to part of the lessons. Leave blank to cover all of them."
       />
 
       <FormField

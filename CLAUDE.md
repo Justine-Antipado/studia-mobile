@@ -59,7 +59,9 @@ Supabase implementation. `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_
   or is enrolled in it, then answers from that class's lessons only (`src/lib/class-lessons.ts`,
   `lesson-context.ts`) — keep that mode narrow and never mix classes. With no class it is a general
   study chat with no lesson access. A PDF or image can be attached (uploaded to
-  `submissions/<uid>/ai/`, checked in `chat-attachment.ts`).
+  `submissions/<uid>/ai/`, checked in `chat-attachment.ts`). The AI quiz (`api/ai/quiz`) needs a
+  `classId` the caller teaches and writes questions only from that class's lessons (same loader);
+  its `topic` is an optional focus inside them and can never widen the scope.
 - **Admin** (`studia-admin`) is on the real database too, no mock. `src/core/data/api.js` is the only
   module UI code may call. Sign-in goes through `remoteAuth.js` (Supabase Auth + `studia-api`); every
   other page calls the `admin_*` SECURITY DEFINER functions of migration 025 through `remoteAdmin.js`
