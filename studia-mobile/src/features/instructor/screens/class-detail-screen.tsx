@@ -1,4 +1,4 @@
-// class-detail-screen.tsx — tabs: Stream · Materials · Assessments · People · Grades (docs/ROUTE-MAP.md).
+// class-detail-screen.tsx — tabs: Stream · Materials · Assessments · People (docs/ROUTE-MAP.md).
 import { useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
@@ -11,13 +11,12 @@ import { useRouteEnum, useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { AssessmentsTab } from "@/features/instructor/components/class-detail/assessments-tab";
-import { GradesTab } from "@/features/instructor/components/class-detail/grades-tab";
 import { MaterialsTab } from "@/features/instructor/components/class-detail/materials-tab";
 import { PeopleTab } from "@/features/instructor/components/class-detail/people-tab";
 import { StreamTab } from "@/features/instructor/components/class-detail/stream-tab";
 import { useArchiveClass, useDeleteClass, useInstructorClass } from "@/features/instructor/hooks/use-classes";
 
-const TABS = ["Stream", "Materials", "Assessments", "People", "Grades"] as const;
+const TABS = ["Stream", "Materials", "Assessments", "People"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function InstructorClassDetailScreen() {
@@ -93,7 +92,6 @@ export default function InstructorClassDetailScreen() {
             {tab === "Materials" && <MaterialsTab classId={cls.id} />}
             {tab === "Assessments" && <AssessmentsTab classId={cls.id} />}
             {tab === "People" && <PeopleTab classId={cls.id} />}
-            {tab === "Grades" && <GradesTab classId={cls.id} />}
           </>
         ) : null}
       </ListState>

@@ -1,4 +1,4 @@
-// use-submissions.ts — grading + gradebook.
+// use-submissions.ts — quiz grading.
 import { cacheKey } from "@/core/data/cache/cache-keys";
 import { TTL } from "@/core/data/cache/query-cache";
 import { useMutation } from "@/core/data/repository/use-mutation";
@@ -36,7 +36,7 @@ export function useReleaseGrade(attemptId: string) {
   return useMutation(
     ({ feedback }: { feedback: string }) => submissionRepository.release(attemptId, feedback),
     {
-      invalidate: (_args, submission) => [allKey, itemKey(attemptId), quizKey(submission.quizId), cacheKey("instructor", "gradebook")],
+      invalidate: (_args, submission) => [allKey, itemKey(attemptId), quizKey(submission.quizId)],
     },
   );
 }

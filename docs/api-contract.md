@@ -263,12 +263,6 @@ grading"). Multiple choice is auto-scored and final immediately. Identification 
 but only as a **suggestion** — `awardedPoints` starts pre-filled from the exact-match check and stays
 editable, and the attempt is not final until the instructor calls `release`, exactly like essay.
 
-### `GradebookRepository` — `gradebook-repository.ts` · `useGradebook`
-
-| Method | Endpoint | Notes |
-|---|---|---|
-| `list(classId or null)` | `GET /instructor/gradebook?classId=` | One row per (student, assignment-or-quiz) for classes the caller owns: `{ classId, kind: assignment/quiz, refId, title, studentId, score, max, status: graded/pending/missing, gradedAt, attemptId }`. Join by **`classId`, never by subject code** (two sections can share a code). Paginate by class/item; the client does the per-student aggregation (overall % = sum(score) / sum(max) over graded items, weighted by points). |
-
 ### `AnalyticsRepository` — `analytics-repository.ts` · `useAnalytics`, `useInstructorStats`
 
 | Method | Endpoint | Notes |

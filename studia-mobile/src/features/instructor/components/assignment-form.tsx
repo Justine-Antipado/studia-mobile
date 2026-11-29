@@ -53,7 +53,7 @@ export function AssignmentForm({
   const filePicker = useFilePicker();
   const start = useMemo<AssignmentFormInitial>(
     () =>
-      initial ?? { title: "", instructions: "", dueAt: defaultDueDate(), points: 10, allowLate: true, attachments: [] },
+      initial ?? { title: "", instructions: "", dueAt: defaultDueDate(), points: 100, allowLate: true, attachments: [] },
     [initial],
   );
 

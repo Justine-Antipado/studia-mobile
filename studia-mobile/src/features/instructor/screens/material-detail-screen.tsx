@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-import { ActionButton, AiTag, Badge, Card, ConfirmDialog, FormField, IconTile, ListState, PageTitle, VideoLinkCard, useToast } from "@/shared/components/ui";
+import { ActionButton, ActionMenu, AiTag, Badge, Card, ConfirmDialog, FormField, IconTile, ListState, PageTitle, VideoLinkCard, useToast } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { C, OVERLAY } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
@@ -70,7 +70,18 @@ export default function MaterialDetailScreen() {
 
   return (
     <Screen role="instructor" scope="instructor/material-detail">
-      <PageTitle title={material?.title ?? "Material"} onBack={goBack} />
+      <PageTitle
+        title={material?.title ?? "Material"}
+        onBack={goBack}
+        trailing={
+          material ? (
+            <ActionMenu
+              title="Material"
+              items={[{ label: "Delete", icon: "trash-outline", danger: true, onPress: () => setConfirmDelete(true) }]}
+            />
+          ) : null
+        }
+      />
       <ListState
         loading={loading}
         error={error}
@@ -126,8 +137,6 @@ export default function MaterialDetailScreen() {
                 ))}
               </View>
             ) : null}
-
-            <ActionButton label="Delete material" icon="trash-outline" variant="danger" onPress={() => setConfirmDelete(true)} />
           </View>
         ) : null}
       </ListState>

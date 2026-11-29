@@ -19,6 +19,7 @@ export {
 } from "@/shared/components/ui/app-image";
 export { Avatar } from "@/shared/components/ui/avatar";
 export { Badge } from "@/shared/components/ui/badge";
+export { ActionMenu, type ActionMenuItem } from "@/shared/components/ui/action-menu";
 export { BottomSheet } from "@/shared/components/ui/bottom-sheet";
 export { Card } from "@/shared/components/ui/card";
 export { DateTimeField, formatDate, formatDateTime, Wheel } from "@/shared/components/ui/date-time-field";

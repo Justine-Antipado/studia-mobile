@@ -129,8 +129,7 @@ Stack sub pages                                     back fallback
   analytics                                         → /instructor/home
   create-class                        (modal)       → /instructor/classes
   class-detail?id&tab                               → /instructor/classes
-      tabs: Stream · Materials · Assessments · People · Grades  (tab kept in the URL)
-      Grades: every enrolled student's overall %, alphabetical by name (replaces the old standalone Gradebook screen)
+      tabs: Stream · Materials · Assessments · People  (tab kept in the URL; grading happens inside each assignment/quiz, there is no gradebook)
   post-announcement?classId           (modal)       → /instructor/class-detail  (confirm-discard)
   announcement-detail?classId&id                    → /instructor/class-detail  (moderate comments)
   upload-material?classId             (modal)       → /instructor/class-detail  (video link OR .pdf .ppt(x) .doc(x) up to 50 MB)

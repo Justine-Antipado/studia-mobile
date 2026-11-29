@@ -1,13 +1,16 @@
-// assignment-submissions.tsx — "Submissions" section of the instructor assignment detail:
-// summary counts, status filter chips, and one row per student (turned in / late / missing /
-// graded with score). Tapping a student opens the grading screen.
+// assignment-submissions.tsx — "Student Work" tab of the instructor assignment detail:
+// Turned in / Assigned / Graded counts, a status filter, and one row per student. Tapping a
+// student who has turned in opens the grading screen (score + comment).
+//   Assigned  = nothing turned in yet (missing, or saved as a draft)
+//   Turned in = handed in and waiting for the instructor (submitted or late)
+//   Graded    = the instructor saved a score
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { Badge, FilterPillSheet, ListRow, ListState, SectionHeader, type FilterGroup } from "@/shared/components/ui";
+import { Badge, FilterPillSheet, ListRow, ListState, SectionHeader, StatCard, type FilterGroup } from "@/shared/components/ui";
 import type { Tone } from "@/shared/constants/studia-colors";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { SPACE } from "@/shared/constants/tokens";
 import { timeAgo } from "@/features/instructor/logic/format";
 import { useAssignmentSubmissions } from "@/features/instructor/hooks/use-assignment-submissions";
 import type {
@@ -15,23 +18,23 @@ import type {
   AssignmentSubmissionStatus,
 } from "@/features/instructor/data/assignment-submissions-repository";
 
-const FILTERS = ["All", "Submitted", "Late", "Missing", "Graded"] as const;
+const FILTERS = ["All", "Turned in", "Late", "Assigned", "Graded"] as const;
 type Filter = (typeof FILTERS)[number];
 const DEFAULT_FILTERS = { status: "All" };
 
 const STATUS: Record<AssignmentSubmissionStatus, { label: string; tone: Tone }> = {
-  missing: { label: "Missing", tone: "red" },
+  missing: { label: "Assigned", tone: "primary" },
   draft: { label: "Draft (not turned in)", tone: "orange" },
-  submitted: { label: "Submitted", tone: "blue" },
+  submitted: { label: "Turned in", tone: "blue" },
   late: { label: "Late", tone: "orange" },
   graded: { label: "Graded", tone: "green" },
 };
 
 const matches = (s: AssignmentSubmission, f: Filter) =>
   f === "All" ||
-  (f === "Submitted" && s.status === "submitted") ||
+  (f === "Turned in" && s.status === "submitted") ||
   (f === "Late" && s.status === "late") ||
-  (f === "Missing" && (s.status === "missing" || s.status === "draft")) ||
+  (f === "Assigned" && (s.status === "missing" || s.status === "draft")) ||
   (f === "Graded" && s.status === "graded");
 
 export function AssignmentSubmissions({
@@ -50,6 +53,8 @@ export function AssignmentSubmissions({
   const shown = useMemo(() => rows.filter((r) => matches(r, filter)), [rows, filter]);
 
   const count = useCallback((f: Filter) => rows.filter((r) => matches(r, f)).length, [rows]);
+  // "Turned in" on the stat card includes late work; the filter keeps the two apart.
+  const turnedIn = count("Turned in") + count("Late");
   const filterGroups = useMemo<FilterGroup[]>(
     () => [
       {
@@ -69,10 +74,12 @@ export function AssignmentSubmissions({
 
   return (
     <View style={s.wrap}>
-      <SectionHeader title={`Submissions (${rows.length} students)`} />
-      <Text style={TYPE.muted}>
-        {`Submitted ${count("Submitted")} · Late ${count("Late")} · Missing ${count("Missing")} · Graded ${count("Graded")}`}
-      </Text>
+      <View style={s.stats}>
+        <StatCard label="Turned in" value={turnedIn} tone={turnedIn > 0 ? "blue" : undefined} />
+        <StatCard label="Assigned" value={count("Assigned")} />
+        <StatCard label="Graded" value={count("Graded")} tone={count("Graded") > 0 ? "green" : undefined} />
+      </View>
+      <SectionHeader title={`Students (${rows.length})`} />
       <FilterPillSheet
         groups={filterGroups}
         value={{ status: filter }}
@@ -118,5 +125,6 @@ export function AssignmentSubmissions({
 
 const s = StyleSheet.create({
   wrap: { gap: SPACE.sm },
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.md },
   list: { gap: SPACE.sm },
 });

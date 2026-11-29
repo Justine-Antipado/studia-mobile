@@ -125,10 +125,10 @@ function GradeForm({
         })}
       </View>
       <FormField
-        label="Feedback (optional)"
+        label="Comment for the student (optional)"
         value={feedback}
         onChangeText={setFeedback}
-        placeholder="Short note for the student"
+        placeholder="Write a short comment"
         multiline
         maxLength={500}
       />

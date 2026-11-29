@@ -1,4 +1,4 @@
-// stat-card.tsx — one metric in a row of cards (analytics, home stats, gradebook summary).
+// stat-card.tsx — one metric in a row of cards (analytics, home stats, assignment submission counts).
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 

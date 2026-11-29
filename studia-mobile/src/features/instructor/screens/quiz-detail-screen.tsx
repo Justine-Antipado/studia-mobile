@@ -3,7 +3,7 @@ import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { ActionButton, Badge, Card, ConfirmDialog, ListState, PageTitle, formatDateTime } from "@/shared/components/ui";
+import { ActionButton, ActionMenu, Badge, Card, ConfirmDialog, ListState, PageTitle, formatDateTime } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { TONES, type Tone } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
@@ -34,7 +34,21 @@ export default function QuizDetailScreen() {
 
   return (
     <Screen role="instructor" scope="instructor/quiz-detail">
-      <PageTitle title={quiz?.title ?? "Quiz"} onBack={goBack} />
+      <PageTitle
+        title={quiz?.title ?? "Quiz"}
+        onBack={goBack}
+        trailing={
+          quiz ? (
+            <ActionMenu
+              title="Quiz"
+              items={[
+                { label: "Edit", icon: "create-outline", onPress: () => router.push({ pathname: "/instructor/edit-quiz", params: { id: quiz.id } }) },
+                { label: "Delete", icon: "trash-outline", danger: true, onPress: () => setConfirmDelete(true) },
+              ]}
+            />
+          ) : null
+        }
+      />
       <ListState
         loading={loading}
         error={error}
@@ -83,14 +97,6 @@ export default function QuizDetailScreen() {
                     : <Text style={TYPE.muted}>Graded manually (essay)</Text>}
               </Card>
             ))}
-
-            <ActionButton
-              label="Edit quiz"
-              icon="create-outline"
-              variant="secondary"
-              onPress={() => router.push({ pathname: "/instructor/edit-quiz", params: { id: quiz.id } })}
-            />
-            <ActionButton label="Delete quiz" icon="trash-outline" variant="danger" onPress={() => setConfirmDelete(true)} />
           </View>
         ) : null}
       </ListState>

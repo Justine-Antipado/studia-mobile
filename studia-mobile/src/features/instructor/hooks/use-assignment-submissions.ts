@@ -20,6 +20,6 @@ export function useGradeAssignmentSubmission(classId: string, assignmentId: stri
   return useMutation(
     ({ score, feedback }: { score: string; feedback: string }) =>
       assignmentSubmissionRepository.grade(classId, assignmentId, studentId, score, feedback),
-    { invalidate: () => [listKey(classId, assignmentId), cacheKey("instructor", "gradebook")] },
+    { invalidate: () => listKey(classId, assignmentId) },
   );
 }
