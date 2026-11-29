@@ -73,8 +73,6 @@ export type Assignment = {
   feedback: string | null;
 };
 
-export type BloomLevel = "Remember" | "Understand" | "Apply" | "Analyze" | "Evaluate" | "Create";
-export type Difficulty = "Easy" | "Medium" | "Hard";
 export type QuizQuestionType = "multiple_choice" | "identification" | "essay";
 
 export type QuizQuestion = {
@@ -85,8 +83,6 @@ export type QuizQuestion = {
   correctIndex: number | null;
   /** Identification only; essay has no auto-grade so this stays null. */
   correctAnswer: string | null;
-  bloom: BloomLevel | null;
-  difficulty: Difficulty | null;
   points: number;
   rationale: string | null;
 };

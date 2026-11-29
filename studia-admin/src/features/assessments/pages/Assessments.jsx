@@ -28,8 +28,6 @@ const QUIZ_COLUMNS = [
   { key: 'source', header: 'Source', render: (q) => <Badge tone="lav">{q.source === 'AI' ? 'AI-generated' : 'Manual'}</Badge> },
   { key: 'status', header: 'Status', render: (q) => <Badge>{q.status}</Badge> },
   { key: 'questionCount', header: 'Questions' },
-  { key: 'bloom', header: 'Bloom level' },
-  { key: 'difficulty', header: 'Difficulty' },
   { key: 'submissionRatePct', header: 'Submission rate', render: (q) => formatPercent(q.submissionRatePct) },
   { key: 'dueAt', header: 'Due', render: (q) => (q.dueAt ? formatDate(q.dueAt) : 'No due date') },
   {

@@ -1,8 +1,7 @@
 // Phase 6: AI usage and health — requests over time, per-feature latency and
-// error rate, the transcription queue and its failures, the AI-generated
-// quiz mix by Bloom level and difficulty, the monthly quota/cost estimate,
-// and the on/off switches the brief asks this page to carry (phase 7's
-// the switches read settings.ai, the same source the phones use).
+// error rate, the transcription queue and its failures, the monthly
+// quota/cost estimate, and the on/off switches the brief asks this page to
+// carry (the switches read settings.ai, the same source the phones use).
 import { useState } from 'react';
 import * as aiRepo from '../data/aiRepository';
 import FeatureToggles from '../components/FeatureToggles';
@@ -45,7 +44,7 @@ export default function AiHealth() {
 
   return (
     <>
-      <PageHeader title="AI health" subtitle="Requests, queue health, quiz mix and feature switches for the AI core." />
+      <PageHeader title="AI health" subtitle="Requests, queue health and feature switches for the AI core." />
 
       {loading && (
         <>
@@ -88,48 +87,38 @@ export default function AiHealth() {
             </Card>
           </div>
 
-          <div className="two-col">
-            <Card
-              title="Transcription queue"
-              subtitle={`${data.transcription.queued} queued${data.transcription.avgProcessingSec ? ` · ~${data.transcription.avgProcessingSec}s avg. processing` : ''}`}
-            >
-              {data.transcription.failures.length === 0 ? (
-                <p className="muted small">No transcription failures.</p>
-              ) : (
-                <ul className="dt-cards">
-                  {data.transcription.failures.map((f) => (
-                    <li className="dt-card" key={f.id}>
-                      <div className="dt-card-head">
-                        <div className="dt-card-title">{f.title}</div>
+          <Card
+            title="Transcription queue"
+            subtitle={`${data.transcription.queued} queued${data.transcription.avgProcessingSec ? ` · ~${data.transcription.avgProcessingSec}s avg. processing` : ''}`}
+          >
+            {data.transcription.failures.length === 0 ? (
+              <p className="muted small">No transcription failures.</p>
+            ) : (
+              <ul className="dt-cards">
+                {data.transcription.failures.map((f) => (
+                  <li className="dt-card" key={f.id}>
+                    <div className="dt-card-head">
+                      <div className="dt-card-title">{f.title}</div>
+                    </div>
+                    <dl className="dt-card-body">
+                      <div className="dt-card-row">
+                        <dt>Class</dt>
+                        <dd>{f.className}</dd>
                       </div>
-                      <dl className="dt-card-body">
-                        <div className="dt-card-row">
-                          <dt>Class</dt>
-                          <dd>{f.className}</dd>
-                        </div>
-                        <div className="dt-card-row">
-                          <dt>Owner</dt>
-                          <dd>{f.ownerName}</dd>
-                        </div>
-                        <div className="dt-card-row">
-                          <dt>Posted</dt>
-                          <dd>{formatDate(f.postedAt)}</dd>
-                        </div>
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            <Card title="AI-generated quizzes">
-              <p className="muted small">By Bloom level</p>
-              <BarChart data={data.quizGeneration.byBloom} />
-              <p className="muted small" style={{ marginTop: 'var(--space-4)' }}>
-                By difficulty
-              </p>
-              <BarChart data={data.quizGeneration.byDifficulty} />
-            </Card>
-          </div>
+                      <div className="dt-card-row">
+                        <dt>Owner</dt>
+                        <dd>{f.ownerName}</dd>
+                      </div>
+                      <div className="dt-card-row">
+                        <dt>Posted</dt>
+                        <dd>{formatDate(f.postedAt)}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
           <div className="grid-2-1">
             <Card title="Feature switches" subtitle="Turn an AI feature off campus-wide without a deploy.">

@@ -4,7 +4,7 @@
 import { appError, type Result } from "@/core/data/errors/app-error";
 import { db, guard, must, myId } from "@/core/data/supabase/remote";
 import type { QuizRepository, QuizStart } from "@/features/student/data/quizzes-repository";
-import type { BloomLevel, Difficulty, Quiz, QuizAnswer, QuizAttempt, QuizQuestion, QuizQuestionType } from "@/features/student/types/student";
+import type { Quiz, QuizAnswer, QuizAttempt, QuizQuestion, QuizQuestionType } from "@/features/student/types/student";
 
 type Key = { correct_index: number | null; correct_answer: string | null; rationale: string | null };
 type QRow = {
@@ -12,8 +12,6 @@ type QRow = {
   position: number;
   type: QuizQuestionType;
   prompt: string;
-  bloom: BloomLevel | null;
-  difficulty: Difficulty | null;
   points: number;
   options: { position: number; body: string }[];
   key: Key | Key[] | null;
@@ -42,7 +40,7 @@ type AttemptRow = {
 };
 
 const SELECT =
-  "id, class_id, title, time_limit_min, opens_at, due_at, allow_late, closes_at, questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
+  "id, class_id, title, time_limit_min, opens_at, due_at, allow_late, closes_at, questions:quiz_questions(id, position, type, prompt, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
 // G2: `feedback` was missing here, which is why the instructor's note never reached the student.
 // The column and the RLS policy on quiz_attempts already allowed it — only the select left it out.
 const ATTEMPT = "id, quiz_id, started_at, submitted_at, score, max_score, graded_at, feedback, answers:quiz_answers(question_id, response_index, response_text)";
@@ -58,8 +56,6 @@ function toQuestion(q: QRow): QuizQuestion {
     options: q.type === "multiple_choice" ? [...q.options].sort((a, b) => a.position - b.position).map((o) => o.body) : null,
     correctIndex: k?.correct_index ?? null,
     correctAnswer: k?.correct_answer ?? null,
-    bloom: q.bloom,
-    difficulty: q.difficulty,
     points: q.points,
     rationale: k?.rationale ?? null,
   };

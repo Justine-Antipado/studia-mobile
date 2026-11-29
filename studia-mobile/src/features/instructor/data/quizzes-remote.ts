@@ -14,8 +14,6 @@ type QRow = {
   position: number;
   type: QuizQuestion["type"];
   prompt: string;
-  bloom: QuizQuestion["bloom"];
-  difficulty: QuizQuestion["difficulty"];
   points: number;
   options: { position: number; body: string }[];
   key: Key | Key[] | null;
@@ -38,7 +36,7 @@ type Row = {
 };
 
 const SELECT =
-  "id, class_id, title, status, source, time_limit_min, opens_at, due_at, allow_late, closes_at, created_at, class:classes(subject_code), attempts:quiz_attempts(count), questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
+  "id, class_id, title, status, source, time_limit_min, opens_at, due_at, allow_late, closes_at, created_at, class:classes(subject_code), attempts:quiz_attempts(count), questions:quiz_questions(id, position, type, prompt, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
 
 const keyOf = (k: QRow["key"]): Key | null => (Array.isArray(k) ? (k[0] ?? null) : k);
 
@@ -68,8 +66,6 @@ function toQuiz(r: Row): Quiz {
           options: q.type === "multiple_choice" ? [...q.options].sort((a, b) => a.position - b.position).map((o) => o.body) : null,
           correctIndex: k?.correct_index ?? null,
           correctAnswer: k?.correct_answer ?? null,
-          bloom: q.bloom,
-          difficulty: q.difficulty,
           points: q.points,
         };
       }),
@@ -83,8 +79,6 @@ const questionPayload = (draft: QuizDraft) =>
     options: q.options ? q.options.map((o) => o.trim()) : null,
     correct_index: q.correctIndex,
     correct_answer: q.correctAnswer,
-    bloom: q.bloom,
-    difficulty: q.difficulty,
     points: q.points,
   }));
 
@@ -98,7 +92,7 @@ const scheduleColumns = (s: QuizSchedule) => ({
 
 /** Comparable form of a stored quiz's questions, to tell whether an edit changed them. */
 const signature = (qs: QuizQuestion[]) =>
-  JSON.stringify(qs.map((q) => [q.type, q.text.trim(), q.options?.map((o) => o.trim()) ?? null, q.correctIndex, q.correctAnswer, q.bloom, q.difficulty, q.points]));
+  JSON.stringify(qs.map((q) => [q.type, q.text.trim(), q.options?.map((o) => o.trim()) ?? null, q.correctIndex, q.correctAnswer, q.points]));
 
 async function fetchAll(classId: string | null): Promise<Quiz[]> {
   let q = db().from("quizzes").select(SELECT).is("deleted_at", null).order("created_at", { ascending: false });

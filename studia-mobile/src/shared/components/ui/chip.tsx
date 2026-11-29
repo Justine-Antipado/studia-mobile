@@ -1,4 +1,4 @@
-// chip.tsx — one selectable filter chip (Bloom level, difficulty, task filter, segment).
+// chip.tsx — one selectable filter chip (task filter, segment).
 import { memo } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 

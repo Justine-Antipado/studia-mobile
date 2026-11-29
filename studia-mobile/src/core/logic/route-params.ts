@@ -15,7 +15,7 @@ export function parseId(value: string | string[] | undefined): string | null {
   return raw && ID_PATTERN.test(raw) ? raw : null;
 }
 
-/** Validates a param against a fixed set of allowed values (role, tab name, difficulty...). */
+/** Validates a param against a fixed set of allowed values (role, tab name...). */
 export function parseEnum<T extends string>(
   value: string | string[] | undefined,
   allowed: readonly T[],

@@ -30,8 +30,6 @@ export async function generateQuiz({ topic, count }: GenerateParams): Promise<Qu
     options: q.options,
     correctIndex: q.correctIndex,
     correctAnswer: null,
-    bloom: null,
-    difficulty: null,
     points: 1,
   }));
 }

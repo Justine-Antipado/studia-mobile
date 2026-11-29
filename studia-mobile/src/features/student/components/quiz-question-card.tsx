@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Badge, Card, FormField, Icon } from "@/shared/components/ui";
+import { Card,FormField, Icon } from "@/shared/components/ui";
 import { C, type Tone } from "@/shared/constants/studia-colors";
 import { RADIUS, SPACE, TYPE, FONT } from "@/shared/constants/tokens";
 import type { QuizQuestion } from "@/features/student/types/student";
@@ -28,10 +28,7 @@ export const QuizQuestionCard = memo(function QuizQuestionCard({ index, question
 
   return (
     <Card>
-      <View style={s.head}>
-        <Text style={TYPE.label}>Question {index + 1} · {question.points} pts</Text>
-        {question.difficulty ? <Badge label={question.difficulty} tone="blue" /> : null}
-      </View>
+      <Text style={TYPE.label}>Question {index + 1} · {question.points} pts</Text>
       <Text style={[TYPE.h3, s.prompt]}>{question.prompt}</Text>
 
       {question.type === "multiple_choice" && question.options ? (
@@ -103,7 +100,6 @@ export const QuizQuestionCard = memo(function QuizQuestionCard({ index, question
 });
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   prompt: { marginTop: SPACE.xs },
   options: { gap: SPACE.sm, marginTop: SPACE.sm },
   option: {

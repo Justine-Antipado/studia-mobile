@@ -61,7 +61,7 @@ const instructorFeatures: Feature[] = [
     icon: "sparkles",
     color: C.primary,
     title: "AI Quiz Synthesizer",
-    desc: "Instantly generate Multiple Choice, Identification, and Essay quizzes from any module or video, with difficulty levels.",
+    desc: "Instantly generate Multiple Choice, Identification, and Essay quizzes from any module or video.",
   },
   {
     icon: "bar-chart",
@@ -74,7 +74,7 @@ const instructorFeatures: Feature[] = [
 const aiCore = [
   "Speech-to-Text Transcription",
   "Automated Bullet & Concept Mapping",
-  "Bloom's Taxonomy Quiz Synthesizer",
+  "AI Quiz Synthesizer",
 ];
 
 const highlights: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [

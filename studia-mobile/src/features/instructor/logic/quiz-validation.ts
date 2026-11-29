@@ -12,8 +12,6 @@ export const blankQuestion = (): QuizQuestion => ({
   options: ["", "", "", ""],
   correctIndex: 0,
   correctAnswer: null,
-  bloom: null,
-  difficulty: null,
   points: 1,
 });
 

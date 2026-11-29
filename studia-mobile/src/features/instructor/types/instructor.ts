@@ -71,8 +71,6 @@ export type InstructorAssignment = {
   createdAt: string;
 };
 
-export type BloomLevel = "Remember" | "Understand" | "Apply" | "Analyze" | "Evaluate" | "Create";
-export type Difficulty = "Easy" | "Medium" | "Hard";
 /** AI synthesizer produces multiple_choice only; manual create also supports the other two. */
 export type QuizQuestionType = "multiple_choice" | "identification" | "essay";
 
@@ -83,8 +81,6 @@ export type QuizQuestion = {
   options: string[] | null; // multiple_choice only, always 4 slots in the editor
   correctIndex: number | null; // multiple_choice only
   correctAnswer: string | null; // identification only; essay has no auto-grade so this stays null
-  bloom: BloomLevel | null;
-  difficulty: Difficulty | null;
   points: number;
 };
 
