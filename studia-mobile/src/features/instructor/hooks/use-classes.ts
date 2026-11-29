@@ -3,7 +3,7 @@ import { cacheKey } from "@/core/data/cache/cache-keys";
 import { TTL } from "@/core/data/cache/query-cache";
 import { useMutation } from "@/core/data/repository/use-mutation";
 import { useQuery } from "@/core/data/repository/use-query";
-import { instructorClassRepository } from "@/features/instructor/data/classes-repository";
+import { instructorClassRepository, type ClassDetailsInput } from "@/features/instructor/data/classes-repository";
 
 const classesKey = cacheKey("instructor", "classes");
 
@@ -23,6 +23,12 @@ export function useCreateClass() {
     (input: { title: string; section: string; code: string }) => instructorClassRepository.create(input),
     { invalidate: () => classesKey },
   );
+}
+
+export function useUpdateClass(id: string) {
+  return useMutation((input: ClassDetailsInput) => instructorClassRepository.update(id, input), {
+    invalidate: () => [classesKey, cacheKey("instructor", "classes", id)],
+  });
 }
 
 export function useArchiveClass(id: string) {

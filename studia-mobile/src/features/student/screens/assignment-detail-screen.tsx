@@ -77,8 +77,12 @@ export default function StudentAssignmentDetail() {
     else if (filePicker.error) toast.show(filePicker.error, { tone: "red" });
   };
 
+  // "Mark as done": turning in with no note and no file (the work happened elsewhere, or nothing
+  // had to be handed in). The instructor can grade it like any other turned-in work.
+  const emptyFresh = isFresh && !file && text.trim().length === 0;
+
   const submit = async () => {
-    const validation = validateSubmissionText(text, !file);
+    const validation = emptyFresh ? null : validateSubmissionText(text, !file);
     if (validation) {
       toast.show(validation, { tone: "red" });
       return;
@@ -89,7 +93,7 @@ export default function StudentAssignmentDetail() {
       return;
     }
     setEditing(false);
-    toast.show(result.value.status === "draft" ? "Saved as draft" : editing ? "Submission updated" : "Turned in", { tone: "green" });
+    toast.show(result.value.status === "draft" ? "Saved as draft" : editing ? "Submission updated" : emptyFresh ? "Marked as done" : "Turned in", { tone: "green" });
   };
 
   const startEdit = () => {
@@ -119,7 +123,7 @@ export default function StudentAssignmentDetail() {
           <View style={{ gap: SPACE.lg }}>
             <Card>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.sm }}>
-                <Text style={TYPE.h3} numberOfLines={1}>{assignment.points} points</Text>
+                <Text style={TYPE.h3} numberOfLines={1}>{assignment.points === null ? "Ungraded" : `${assignment.points} points`}</Text>
                 <Badge label={STATUS_LABEL[assignment.status]} tone={STATUS_TONE[assignment.status]} />
               </View>
               <Text style={[TYPE.muted, { marginTop: 4 }]}>{dueLabel(assignment.dueAt)}</Text>
@@ -135,14 +139,20 @@ export default function StudentAssignmentDetail() {
 
             {assignment.status === "graded" ? (
               <Card>
-                <Text style={TYPE.label}>Your grade</Text>
-                <Text style={[TYPE.h1, { marginTop: 4 }]}>
-                  {assignment.score}/{assignment.points}
-                </Text>
-                <Badge
-                  label={`${toPercent(assignment.score!, assignment.points)}%`}
-                  tone={scoreTone(toPercent(assignment.score!, assignment.points))}
-                />
+                <Text style={TYPE.label}>{assignment.score === null || assignment.points === null ? "Reviewed" : "Your grade"}</Text>
+                {assignment.score === null || assignment.points === null ? (
+                  <Badge label="Returned by your instructor" tone="green" />
+                ) : (
+                  <>
+                    <Text style={[TYPE.h1, { marginTop: 4 }]}>
+                      {assignment.score}/{assignment.points}
+                    </Text>
+                    <Badge
+                      label={`${toPercent(assignment.score, assignment.points)}%`}
+                      tone={scoreTone(toPercent(assignment.score, assignment.points))}
+                    />
+                  </>
+                )}
                 {/* Same presentation as the quiz result and the Grades tab (G2). */}
                 <View style={{ marginTop: SPACE.sm }}>
                   <FeedbackNote feedback={assignment.feedback} />
@@ -180,7 +190,7 @@ export default function StudentAssignmentDetail() {
             {editable ? (
               <View style={{ gap: SPACE.md }}>
                 <FormField
-                  label="Note (optional if attaching a file)"
+                  label="Note (optional)"
                   value={text}
                   onChangeText={setText}
                   multiline
@@ -188,7 +198,12 @@ export default function StudentAssignmentDetail() {
                 />
                 {file ? <AttachmentRow attachment={file} onPress={() => setFile(null)} /> : null}
                 <ActionButton label={file ? "Replace file" : "Attach file"} icon="attach-outline" variant="secondary" onPress={pickFile} />
-                <ActionButton label={editing ? "Save changes" : "Turn in"} icon="send-outline" loading={attach.loading} onPress={submit} />
+                <ActionButton
+                  label={editing ? "Save changes" : emptyFresh ? "Mark as done" : "Turn in"}
+                  icon={emptyFresh ? "checkmark-done-outline" : "send-outline"}
+                  loading={attach.loading}
+                  onPress={submit}
+                />
                 {editing ? <ActionButton label="Cancel" variant="secondary" onPress={cancelEdit} /> : null}
               </View>
             ) : null}

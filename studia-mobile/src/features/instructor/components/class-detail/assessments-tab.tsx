@@ -69,7 +69,7 @@ export function AssessmentsTab({ classId }: { classId: string }) {
                   key={a.id}
                   icon="document-text-outline"
                   title={a.title}
-                  subtitle={`${dueLabel(a.dueAt)} · ${a.points} pts`}
+                  subtitle={`${dueLabel(a.dueAt)} · ${a.points === null ? "Ungraded" : `${a.points} pts`}`}
                   onPress={() => router.push({ pathname: "/instructor/assignment-detail", params: { classId, id: a.id } })}
                 />
               ))

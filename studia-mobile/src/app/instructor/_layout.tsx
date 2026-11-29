@@ -43,6 +43,7 @@ const SUBPAGE_ROUTES = [
   "account-photo",
   "analytics",
   "class-detail",
+  "class-settings",
   "announcement-detail",
   "material-detail",
   "assignment-detail",

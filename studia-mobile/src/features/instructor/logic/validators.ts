@@ -29,6 +29,20 @@ export function validateClassCode(raw: string): string | null {
   return null;
 }
 
+export function validateClassDescription(raw: string): string | null {
+  return raw.trim().length > 500 ? "Keep the description under 500 characters." : null;
+}
+
+export function validateClassRoom(raw: string): string | null {
+  return raw.trim().length > 40 ? "Keep the room under 40 characters." : null;
+}
+
+/** "BSIT 3-A" back into the three dropdown values; null when the label is not in that format. */
+export function splitClassSection(label: string): { program: string; year: string; section: string } | null {
+  const m = /^(\S+) (\d)-([A-Z])$/.exec(label.trim());
+  return m ? { program: m[1]!, year: m[2]!, section: m[3]! } : null;
+}
+
 export function validateAnnouncementTitle(raw: string): string | null {
   const text = raw.trim();
   if (!text) return "Add a title.";

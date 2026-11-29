@@ -16,7 +16,7 @@ type Row = {
   title: string;
   instructions: string;
   due_at: string;
-  points: number;
+  points: number | null;
   allow_late: boolean;
   created_at: string;
   attachments: { position: number; file: StoredFile | null }[];
@@ -93,12 +93,19 @@ export class RemoteInstructorAssignmentRepository implements InstructorAssignmen
   }
 
   async update(classId: string, id: string, draft: AssignmentDraft): Promise<Result<InstructorAssignment>> {
-    const top = await guard(async () => {
-      const rows = must(await db().from("assignment_submissions").select("score").eq("assignment_id", id).not("score", "is", null).order("score", { ascending: false }).limit(1)) as { score: number }[];
-      return rows[0]?.score ?? 0;
+    const cur = await guard(async () => {
+      const a = must(await db().from("assignments").select("points").eq("id", id).eq("class_id", classId).maybeSingle()) as { points: number | null } | null;
+      const graded = must(await db().from("assignment_submissions").select("score").eq("assignment_id", id).eq("status", "graded")) as { score: number | null }[];
+      const top = graded.reduce((m, g) => Math.max(m, g.score ?? 0), 0);
+      return { points: a?.points ?? null, gradedCount: graded.length, top };
     });
-    if (top.ok && draft.points < top.value) {
-      return fail(appError("validation", `A student already scored ${top.value}. Points can't be lower than that.`, false));
+    if (cur.ok) {
+      if ((draft.points === null) !== (cur.value.points === null) && cur.value.gradedCount > 0) {
+        return fail(appError("validation", "Some work was already graded or returned, so grading can't be switched on or off.", false));
+      }
+      if (draft.points !== null && draft.points < cur.value.top) {
+        return fail(appError("validation", `A student already scored ${cur.value.top}. Points can't be lower than that.`, false));
+      }
     }
     return guard(async () => {
       mustOk(

@@ -44,7 +44,8 @@ export function AssignmentSubmissions({
 }: {
   classId: string;
   assignmentId: string;
-  points: number;
+  /** null = ungraded: "Graded" reads "Returned" and there is no score badge. */
+  points: number | null;
 }) {
   const router = useSafeRouter();
   const { data, loading, error, refetch } = useAssignmentSubmissions(classId, assignmentId);
@@ -52,6 +53,7 @@ export function AssignmentSubmissions({
   const rows = useMemo(() => data ?? [], [data]);
   const shown = useMemo(() => rows.filter((r) => matches(r, filter)), [rows, filter]);
 
+  const doneLabel = points === null ? "Returned" : "Graded";
   const count = useCallback((f: Filter) => rows.filter((r) => matches(r, f)).length, [rows]);
   // "Turned in" on the stat card includes late work; the filter keeps the two apart.
   const turnedIn = count("Turned in") + count("Late");
@@ -60,10 +62,10 @@ export function AssignmentSubmissions({
       {
         key: "status",
         title: "Status",
-        options: FILTERS.map((f) => ({ value: f, label: f, meta: String(count(f)) })),
+        options: FILTERS.map((f) => ({ value: f, label: f === "Graded" ? doneLabel : f, meta: String(count(f)) })),
       },
     ],
-    [count],
+    [count, doneLabel],
   );
 
   const open = (s: AssignmentSubmission) =>
@@ -77,7 +79,7 @@ export function AssignmentSubmissions({
       <View style={s.stats}>
         <StatCard label="Turned in" value={turnedIn} tone={turnedIn > 0 ? "blue" : undefined} />
         <StatCard label="Assigned" value={count("Assigned")} />
-        <StatCard label="Graded" value={count("Graded")} tone={count("Graded") > 0 ? "green" : undefined} />
+        <StatCard label={doneLabel} value={count("Graded")} tone={count("Graded") > 0 ? "green" : undefined} />
       </View>
       <SectionHeader title={`Students (${rows.length})`} />
       <FilterPillSheet
@@ -108,7 +110,7 @@ export function AssignmentSubmissions({
                 subtitle={r.submittedAt ? `Turned in ${timeAgo(r.submittedAt)}` : st.label}
                 trailing={
                   r.status === "graded" ? (
-                    <Badge label={`${r.score}/${points}`} tone="green" />
+                    <Badge label={r.score === null || points === null ? "Returned" : `${r.score}/${points}`} tone="green" />
                   ) : (
                     <Badge label={st.label} tone={st.tone} />
                   )

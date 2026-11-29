@@ -139,6 +139,7 @@ return a `studentId` or email in a comment.
 | `listByClass(classId)` | `GET /student/classes/{classId}/assignments` | `status`: `assigned` · `draft` · `submitted` · `late` · `graded`. |
 | `get(classId, id)` | `GET /student/classes/{classId}/assignments/{id}` | |
 | `attach(classId, id, { text, file })` | `POST /student/classes/{classId}/assignments/{id}/submission` | Multipart. **The server decides the outcome**, not the client: using **its own clock**: past due and late allowed → `late`; past due and late not allowed → keep as `draft`; otherwise `submitted`. When the assignment has `closesAt` and it has passed, reject (409) instead of keeping a draft. Needs `Idempotency-Key`. |
+| *Mark as done* | `POST /student/classes/{classId}/assignments/{id}/submission` | `attach` with no `text` and no `file`: the student turns in with nothing attached. The instructor sees it as turned in and can grade or comment on it. |
 | `turnIn(classId, id)` | `POST /.../submission/turn-in` | Only valid from `draft`; 409 otherwise. Needs `Idempotency-Key`. |
 
 ### `QuizRepository` — `quizzes-repository.ts` · `useClassQuizzes`, `useQuiz`
@@ -191,6 +192,7 @@ the class before doing anything.
 | `list()` | `GET /instructor/classes` | |
 | `get(id)` | `GET /instructor/classes/{id}` | |
 | `create({ title, section, code })` | `POST /instructor/classes` | The **server** generates the 6-character `joinCode` and guarantees it is unique. Needs `Idempotency-Key`. |
+| `update(id, { title, code, section, description, room })` | `PATCH /instructor/classes/{id}` | Class settings (migration 047). `description` ≤ 500 and `room` ≤ 40 characters, both optional (empty → null); students read them on the course detail. `joinCode` can never be changed by the client. |
 | `archive(id, archived)` | `PATCH /instructor/classes/{id}` | Body `{ archived }`. |
 | `remove(id)` | `DELETE /instructor/classes/{id}` | Destructive; the client confirms first. |
 
@@ -222,10 +224,11 @@ the class before doing anything.
 |---|---|---|
 | `listByClass(classId)` | `GET /instructor/classes/{classId}/assignments` | |
 | `get(classId, id)` | `GET /instructor/classes/{classId}/assignments/{id}` | |
-| `create(classId, draft)` | `POST /instructor/classes/{classId}/assignments` | `{ title, instructions, dueAt, points, allowLate, closesAt?, attachments }`. `allowLate` drives the student submission rule above, so it must be enforced server-side. `dueAt` is a UTC ISO string (the UI shows it in the device zone). `closesAt` (optional, needs `allowLate`, ≥ `dueAt`) is the last moment a late turn-in is accepted. |
-| `update(classId, id, draft)` | `PATCH /instructor/classes/{classId}/assignments/{id}` | Same body. **The attachment list in the body replaces the stored list**, so the client must send the existing attachments it wants to keep (the edit form preloads them); removed ones must also be deleted from Storage. Rules: `points` cannot go below a score already given (422); moving `dueAt` re-tags turned-in work `submitted` ↔ `late` and leaves `graded` alone (migration 011 trigger). Past due dates are allowed on edit (to extend a deadline) but not on create. |
+| `create(classId, draft)` | `POST /instructor/classes/{classId}/assignments` | `{ title, instructions, dueAt, points, allowLate, closesAt?, attachments }`. **`points: null` means the assignment is ungraded** (migration 047): no score exists, the instructor only comments. `allowLate` drives the student submission rule above, so it must be enforced server-side. `dueAt` is a UTC ISO string (the UI shows it in the device zone). `closesAt` (optional, needs `allowLate`, ≥ `dueAt`) is the last moment a late turn-in is accepted. |
+| `update(classId, id, draft)` | `PATCH /instructor/classes/{classId}/assignments/{id}` | Same body. **The attachment list in the body replaces the stored list**, so the client must send the existing attachments it wants to keep (the edit form preloads them); removed ones must also be deleted from Storage. Rules: `points` cannot go below a score already given (422); grading cannot be switched on/off once any work is `graded`/returned (422); moving `dueAt` re-tags turned-in work `submitted` ↔ `late` and leaves `graded` alone (migration 011 trigger). Past due dates are allowed on edit (to extend a deadline) but not on create. |
 | `listSubmissions(classId, id)` | `GET /instructor/classes/{classId}/assignments/{id}/submissions` | The class roster **left-joined** with submissions: one row per enrolled student with `status` = `missing` · `draft` · `submitted` · `late` · `graded`, `submittedAt`, `text`, `file` (signed URL, short expiry), `score`, `feedback`, `gradedAt`. Class owner only. |
 | `gradeSubmission(classId, id, studentId, { score, feedback })` | `POST /instructor/classes/{classId}/assignments/{id}/submissions/{studentId}/grade` | `0 ≤ score ≤ assignment.points` (also a DB trigger). 409 when the student has not turned it in (`draft`/`missing`). Sets `status = graded`; the grade is then visible to the student. Needs `Idempotency-Key`. |
+| `returnWork(classId, id, studentId, { feedback })` | `POST /instructor/classes/{classId}/assignments/{id}/submissions/{studentId}/return` | Ungraded assignments only (`assignment.points` is null; 422 otherwise). Same as grading but without a score: sets `status = graded`, `score = null`, stores the comment, and the student is notified. 409 when the student has not turned it in. `grade` is refused (422) on an ungraded assignment. |
 | `remove(classId, id)` | `DELETE /instructor/classes/{classId}/assignments/{id}` | |
 
 ### `ClassStudentRepository` — `students-repository.ts` · `useClassStudents`, `useStudent`

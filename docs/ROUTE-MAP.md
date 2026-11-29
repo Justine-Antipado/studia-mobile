@@ -129,6 +129,7 @@ Stack sub pages                                     back fallback
   analytics                                         → /instructor/home
   create-class                        (modal)       → /instructor/classes
   class-detail?id&tab                               → /instructor/classes
+  class-settings?id                                 → /instructor/class-detail  (name, description, section, room, subject code, share class code; ⋮ = archive / delete)
       tabs: Stream · Materials · Assessments · People  (tab kept in the URL; grading happens inside each assignment/quiz, there is no gradebook)
   post-announcement?classId           (modal)       → /instructor/class-detail  (confirm-discard)
   announcement-detail?classId&id                    → /instructor/class-detail  (moderate comments)
@@ -136,13 +137,13 @@ Stack sub pages                                     back fallback
   material-detail?classId&id                        → /instructor/class-detail  (video link card, transcript + paste-transcript fallback, objectives, delete)
   create-assignment?classId           (modal)       → /instructor/class-detail  (date/time picker, points, late dropdown, attachments)
   edit-assignment?classId&id          (modal)       → /instructor/assignment-detail  (same form, preloaded incl. attachments)
-  assignment-detail?classId&id                      → /instructor/class-detail  (+ Submissions: Submitted/Late/Missing/Graded)
+  assignment-detail?classId&id&tab                  → /instructor/class-detail  (tabs: Instructions · Student Work with Turned in / Assigned / Graded; ⋮ = Edit / Delete)
   grade-assignment?classId&assignmentId&studentId   → /instructor/assignment-detail
   student-detail?classId&studentId                  → /instructor/class-detail  (progress, remove student)
   create-quiz                         (modal)       → /instructor/assessments   (MC · Identification · Essay, schedule & rules, confirm-discard)
   edit-quiz?id                        (modal)       → /instructor/quiz-detail   (same form; questions locked once students have submitted)
   ai-quiz                             (modal)       → /instructor/assessments   (MC only; count, difficulty, Bloom)
-  quiz-detail?id                                    → /instructor/assessments   (Draft / Published)
+  quiz-detail?id&tab                                → /instructor/assessments   (tabs: Instructions · Student Work; ⋮ = Edit / Delete)
   grading?quizId                                    → /instructor/assessments
   grade-submission?id                               → /instructor/grading
 ```

@@ -3,10 +3,10 @@
 import { appError, fail, type Result } from "@/core/data/errors/app-error";
 import { db, guard, must, mustOk, myId, parseSectionLabel, sectionLabel, SECTION_HINT } from "@/core/data/supabase/remote";
 import { newId } from "@/shared/utils/id";
-import type { InstructorClassRepository } from "@/features/instructor/data/classes-repository";
+import type { ClassDetailsInput, InstructorClassRepository } from "@/features/instructor/data/classes-repository";
 import type { InstructorClass } from "@/features/instructor/types/instructor";
 
-const COLS = "id, subject_code, title, course, year_level, section, join_code, archived";
+const COLS = "id, subject_code, title, course, year_level, section, join_code, archived, description, room";
 
 type Row = {
   id: string;
@@ -17,6 +17,8 @@ type Row = {
   section: string;
   join_code: string;
   archived: boolean;
+  description: string | null;
+  room: string | null;
 };
 
 async function counts(ids: string[]): Promise<Map<string, number>> {
@@ -35,6 +37,8 @@ const toClass = (r: Row, n: number): InstructorClass => ({
   studentCount: n,
   joinCode: r.join_code,
   archived: r.archived,
+  description: r.description,
+  room: r.room,
 });
 
 export class RemoteInstructorClassRepository implements InstructorClassRepository {
@@ -73,6 +77,30 @@ export class RemoteInstructorClassRepository implements InstructorClassRepositor
       const row = must(await db().from("classes").select(COLS).eq("id", id).single()) as Row;
       return toClass(row, 0);
     });
+  }
+
+  async update(id: string, input: ClassDetailsInput): Promise<Result<InstructorClass>> {
+    const parsed = parseSectionLabel(input.section);
+    if (!parsed) return fail(appError("validation", SECTION_HINT, false));
+    return guard(async () => {
+      mustOk(
+        await db()
+          .from("classes")
+          .update({
+            subject_code: input.code.trim(),
+            title: input.title.trim(),
+            course: parsed.course,
+            year_level: parsed.year,
+            section: parsed.section,
+            description: input.description.trim() || null,
+            room: input.room.trim() || null,
+          })
+          .eq("id", id),
+      );
+      const row = must(await db().from("classes").select(COLS).eq("id", id).single()) as Row;
+      const n = await counts([id]);
+      return toClass(row, n.get(id) ?? 0);
+    }, "This class no longer exists.");
   }
 
   archive(id: string, archived: boolean): Promise<Result<void>> {

@@ -13,6 +13,8 @@ export type InstructorClass = {
   studentCount: number;
   joinCode: string; // auto-generated 6-char enrollment code
   archived: boolean;
+  description: string | null;
+  room: string | null;
 };
 
 export type ClassStudent = {
@@ -62,7 +64,8 @@ export type InstructorAssignment = {
   title: string;
   instructions: string;
   dueAt: string;
-  points: number;
+  /** null = ungraded: the instructor reviews and comments, there is no score. */
+  points: number | null;
   allowLate: boolean;
   attachments: Attachment[];
   createdAt: string;

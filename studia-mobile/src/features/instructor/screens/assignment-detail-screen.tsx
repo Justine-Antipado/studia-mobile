@@ -74,7 +74,7 @@ export default function InstructorAssignmentDetailScreen() {
               <>
                 <Card>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.sm }}>
-                    <Text style={TYPE.h3} numberOfLines={1}>{assignment.points} points</Text>
+                    <Text style={TYPE.h3} numberOfLines={1}>{assignment.points === null ? "Ungraded" : `${assignment.points} points`}</Text>
                     <Badge label={assignment.allowLate ? "Late allowed" : "No late submissions"} tone={assignment.allowLate ? "blue" : "orange"} />
                   </View>
                   <Text style={[TYPE.muted, { marginTop: 4 }]}>{dueLabel(assignment.dueAt)}</Text>

@@ -23,3 +23,11 @@ export function useGradeAssignmentSubmission(classId: string, assignmentId: stri
     { invalidate: () => listKey(classId, assignmentId) },
   );
 }
+
+/** Ungraded assignments: mark the work reviewed with a comment (no score). */
+export function useReturnAssignmentSubmission(classId: string, assignmentId: string, studentId: string) {
+  return useMutation(
+    ({ feedback }: { feedback: string }) => assignmentSubmissionRepository.returnWork(classId, assignmentId, studentId, feedback),
+    { invalidate: () => listKey(classId, assignmentId) },
+  );
+}

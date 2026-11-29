@@ -67,13 +67,23 @@ export class RemoteAssignmentSubmissionRepository implements AssignmentSubmissio
   }
 
   async grade(classId: string, assignmentId: string, studentId: string, scoreInput: string, feedback: string): Promise<Result<AssignmentSubmission>> {
-    const a = await guard(async () => must(await db().from("assignments").select("points").eq("id", assignmentId).eq("class_id", classId).maybeSingle()) as { points: number } | null);
+    const a = await guard(async () => must(await db().from("assignments").select("points").eq("id", assignmentId).eq("class_id", classId).maybeSingle()) as { points: number | null } | null);
     if (!a.ok) return a;
     if (!a.value) return fail(appError("not_found", "This submission no longer exists."));
+    if (a.value.points === null) return fail(appError("validation", "This assignment is ungraded. Leave a comment instead.", false));
     const parsed = parseScore(scoreInput, a.value.points);
     if (!parsed.ok) return fail(appError("validation", parsed.error, false));
     return guard(async () => {
       must(await db().rpc("grade_assignment", { p_assignment_id: assignmentId, p_student_id: studentId, p_score: parsed.value, p_feedback: feedback }));
+      const got = (await load(classId, assignmentId))?.find((r) => r.studentId === studentId);
+      if (!got) throw appError("not_found", "This submission no longer exists.");
+      return got;
+    }, "The student has not turned this in yet.");
+  }
+
+  async returnWork(classId: string, assignmentId: string, studentId: string, feedback: string): Promise<Result<AssignmentSubmission>> {
+    return guard(async () => {
+      must(await db().rpc("return_assignment", { p_assignment_id: assignmentId, p_student_id: studentId, p_feedback: feedback }));
       const got = (await load(classId, assignmentId))?.find((r) => r.studentId === studentId);
       if (!got) throw appError("not_found", "This submission no longer exists.");
       return got;

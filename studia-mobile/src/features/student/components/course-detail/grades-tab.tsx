@@ -13,7 +13,7 @@ export function GradesTab({ classId }: { classId: string }) {
   const loading = assignments.loading || quizzes.loading;
   const error = assignments.error ?? quizzes.error;
 
-  const gradedAssignments = (assignments.data ?? []).filter((a) => a.score !== null);
+  const gradedAssignments = (assignments.data ?? []).filter((a) => a.status === "graded");
   const gradedQuizzes = (quizzes.data ?? []).filter((q) => q.attempt?.score !== null && q.attempt !== null);
   const empty = gradedAssignments.length === 0 && gradedQuizzes.length === 0;
 
@@ -32,7 +32,20 @@ export function GradesTab({ classId }: { classId: string }) {
     >
       <View style={{ gap: SPACE.md }}>
         {gradedAssignments.map((a) => {
-          const percent = toPercent(a.score!, a.points);
+          // An ungraded assignment comes back with a comment and no score.
+          if (a.score === null || a.points === null) {
+            return (
+              <ListRow
+                key={a.id}
+                icon="document-text-outline"
+                title={a.title}
+                subtitle="Reviewed by your instructor"
+                trailing={<Badge label="Returned" tone="green" />}
+                footer={<FeedbackNote feedback={a.feedback} variant="compact" />}
+              />
+            );
+          }
+          const percent = toPercent(a.score, a.points);
           return (
             <ListRow
               key={a.id}

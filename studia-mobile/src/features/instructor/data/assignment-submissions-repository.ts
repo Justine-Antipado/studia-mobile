@@ -30,6 +30,8 @@ export interface AssignmentSubmissionRepository {
     scoreInput: string,
     feedback: string,
   ): Promise<Result<AssignmentSubmission>>;
+  /** Ungraded assignments: mark the work reviewed and leave a comment (no score). */
+  returnWork(classId: string, assignmentId: string, studentId: string, feedback: string): Promise<Result<AssignmentSubmission>>;
 }
 
 export const assignmentSubmissionRepository: AssignmentSubmissionRepository = new RemoteAssignmentSubmissionRepository();

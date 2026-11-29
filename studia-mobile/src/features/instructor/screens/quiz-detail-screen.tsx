@@ -1,18 +1,25 @@
-// quiz-detail-screen.tsx — quiz preview (Draft / Published), questions, grading shortcut.
+// quiz-detail-screen.tsx — two tabs, like an assignment:
+//   Instructions  — status, schedule and the questions
+//   Student Work  — Turned in / Assigned / Graded counts; tap a student to grade
+// Edit and Delete live in the ⋮ menu.
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { ActionButton, ActionMenu, Badge, Card, ConfirmDialog, ListState, PageTitle, formatDateTime } from "@/shared/components/ui";
+import { ActionMenu, Badge, Card, ConfirmDialog, HorizontalChipBar, ListState, PageTitle, formatDateTime } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { TONES, type Tone } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
-import { useRouteId } from "@/core/logic/route-params";
+import { useRouteEnum, useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
+import { QuizSubmissions } from "@/features/instructor/components/quiz-submissions";
 import { dueLabel } from "@/features/instructor/logic/format";
 import { OPTION_LABELS } from "@/features/instructor/logic/quiz-validation";
 import { useDeleteQuiz, useQuiz } from "@/features/instructor/hooks/use-quizzes";
 import type { QuizStatus } from "@/features/instructor/types/instructor";
+
+const TABS = ["Instructions", "Student Work"] as const;
+type Tab = (typeof TABS)[number];
 
 const STATUS_TONE: Record<QuizStatus, Tone> = { draft: "primary", published: "green" };
 const STATUS_LABEL: Record<QuizStatus, string> = { draft: "Draft", published: "Published" };
@@ -24,6 +31,7 @@ export default function QuizDetailScreen() {
   const { data: quiz, loading, error, refetch } = useQuiz(id);
   const deleteQuiz = useDeleteQuiz(quiz?.classId ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useRouteEnum<Tab>("tab", TABS, "Instructions");
 
   const remove = async () => {
     if (!id) return;
@@ -59,44 +67,44 @@ export default function QuizDetailScreen() {
       >
         {quiz ? (
           <View style={{ gap: SPACE.lg }}>
-            <Card>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.sm }}>
-                <Text style={TYPE.h3} numberOfLines={1}>{quiz.classCode}</Text>
-                <Badge label={STATUS_LABEL[quiz.status]} tone={STATUS_TONE[quiz.status]} />
-              </View>
-              <Text style={[TYPE.muted, { marginTop: 4 }]}>
-                {quiz.questions.length} question{quiz.questions.length === 1 ? "" : "s"} · {quiz.source === "ai" ? "AI-generated" : "Manual"}
-              </Text>
-              {quiz.dueAt ? <Text style={TYPE.muted}>{dueLabel(quiz.dueAt)}</Text> : null}
-              <Text style={TYPE.muted}>
-                {quiz.allowLate && quiz.closesAt ? `Late attempts allowed until ${formatDateTime(new Date(quiz.closesAt))}` : "No late attempts"}
-                {quiz.timeLimitMin ? ` · ${quiz.timeLimitMin} min limit` : ""}
-              </Text>
-              <Text style={TYPE.muted}>{`${quiz.attemptCount} submission${quiz.attemptCount === 1 ? "" : "s"}`}</Text>
-            </Card>
+            <HorizontalChipBar items={TABS} value={tab} onChange={setTab} label="Quiz sections" />
 
-            {quiz.attemptCount > 0 ? (
-              <ActionButton
-                label="Grade submissions"
-                icon="clipboard-outline"
-                onPress={() => router.push({ pathname: "/instructor/grading", params: { quizId: quiz.id } })}
-              />
-            ) : null}
+            {tab === "Instructions" ? (
+              <>
+                <Card>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.sm }}>
+                    <Text style={TYPE.h3} numberOfLines={1}>{quiz.classCode}</Text>
+                    <Badge label={STATUS_LABEL[quiz.status]} tone={STATUS_TONE[quiz.status]} />
+                  </View>
+                  <Text style={[TYPE.muted, { marginTop: 4 }]}>
+                    {quiz.questions.length} question{quiz.questions.length === 1 ? "" : "s"} · {quiz.source === "ai" ? "AI-generated" : "Manual"}
+                  </Text>
+                  {quiz.dueAt ? <Text style={TYPE.muted}>{dueLabel(quiz.dueAt)}</Text> : null}
+                  <Text style={TYPE.muted}>
+                    {quiz.allowLate && quiz.closesAt ? `Late attempts allowed until ${formatDateTime(new Date(quiz.closesAt))}` : "No late attempts"}
+                    {quiz.timeLimitMin ? ` · ${quiz.timeLimitMin} min limit` : ""}
+                  </Text>
+                  <Text style={TYPE.muted}>{`${quiz.attemptCount} submission${quiz.attemptCount === 1 ? "" : "s"}`}</Text>
+                </Card>
 
-            {quiz.questions.map((q, i) => (
-              <Card key={q.id}>
-                <Text style={TYPE.bodyStrong}>{i + 1}. {q.text}</Text>
-                {q.type === "multiple_choice" && q.options
-                  ? q.options.map((o, k) => (
-                      <Text key={k} style={[TYPE.muted, k === q.correctIndex && s.correct]}>
-                        {OPTION_LABELS[k]}. {o}
-                      </Text>
-                    ))
-                  : q.type === "identification"
-                    ? <Text style={TYPE.muted}>Answer: {q.correctAnswer} · Confirmed manually</Text>
-                    : <Text style={TYPE.muted}>Graded manually (essay)</Text>}
-              </Card>
-            ))}
+                {quiz.questions.map((q, i) => (
+                  <Card key={q.id}>
+                    <Text style={TYPE.bodyStrong}>{i + 1}. {q.text}</Text>
+                    {q.type === "multiple_choice" && q.options
+                      ? q.options.map((o, k) => (
+                          <Text key={k} style={[TYPE.muted, k === q.correctIndex && s.correct]}>
+                            {OPTION_LABELS[k]}. {o}
+                          </Text>
+                        ))
+                      : q.type === "identification"
+                        ? <Text style={TYPE.muted}>Answer: {q.correctAnswer} · Confirmed manually</Text>
+                        : <Text style={TYPE.muted}>Graded manually (essay)</Text>}
+                  </Card>
+                ))}
+              </>
+            ) : (
+              <QuizSubmissions quizId={quiz.id} classId={quiz.classId} />
+            )}
           </View>
         ) : null}
       </ListState>

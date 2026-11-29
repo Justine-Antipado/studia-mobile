@@ -1,9 +1,11 @@
 // course-detail-screen.tsx — tabs: Stream · Lessons · Tasks · Grades · People (docs/ROUTE-MAP.md).
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
+import { Text } from "react-native";
 
 import { ListState, PageTitle, HorizontalChipBar } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
+import { TYPE } from "@/shared/constants/tokens";
 import { useRouteEnum, useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 import { GradesTab } from "@/features/student/components/course-detail/grades-tab";
@@ -27,7 +29,11 @@ export default function StudentCourseDetail() {
 
   return (
     <Screen role="student" scope="student/course-detail">
-      <PageTitle title={course ? `${course.code} · ${course.title}` : "Course"} onBack={goBack} />
+      <PageTitle
+        title={course ? `${course.code} · ${course.title}` : "Course"}
+        subtitle={course?.room ? `Room ${course.room}` : undefined}
+        onBack={goBack}
+      />
 
       <ListState
         loading={loading}
@@ -40,6 +46,7 @@ export default function StudentCourseDetail() {
       >
         {course ? (
           <>
+            {course.description ? <Text style={TYPE.muted}>{course.description}</Text> : null}
             <HorizontalChipBar items={TABS} value={tab} onChange={setTab} label="Sections" />
             {tab === "Stream" && <StreamTab classId={course.id} />}
             {tab === "Lessons" && <LessonsTab classId={course.id} />}

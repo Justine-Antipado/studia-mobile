@@ -53,7 +53,7 @@ const ASSIGNMENT_COLUMNS = [
     </div>
   ) },
   { key: 'dueAt', header: 'Due', render: (a) => formatDate(a.dueAt) },
-  { key: 'points', header: 'Points' },
+  { key: 'points', header: 'Points', render: (a) => a.points ?? 'Ungraded' },
   {
     key: 'allowLate',
     header: 'Late submissions',

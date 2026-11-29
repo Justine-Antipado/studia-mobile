@@ -16,6 +16,9 @@ export type StudentClass = {
   /** The instructor's user id (for their photo). */
   teacherId?: string;
   progress: number; // 0..1
+  /** Optional details the instructor added in class settings. */
+  description?: string | null;
+  room?: string | null;
 };
 
 export type Announcement = {
@@ -58,7 +61,8 @@ export type Assignment = {
   title: string;
   instructions: string;
   dueAt: string;
-  points: number;
+  /** null = ungraded: the instructor can only comment. */
+  points: number | null;
   allowLate: boolean;
   attachments: Attachment[];
   status: SubmissionStatus;

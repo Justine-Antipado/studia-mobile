@@ -15,7 +15,7 @@ type Row = {
   title: string;
   instructions: string;
   due_at: string;
-  points: number;
+  points: number | null;
   allow_late: boolean;
   attachments: { position: number; file: StoredFile | null }[];
 };

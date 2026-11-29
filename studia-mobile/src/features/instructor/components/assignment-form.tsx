@@ -22,7 +22,8 @@ export type AssignmentFormInitial = {
   title: string;
   instructions: string;
   dueAt: Date;
-  points: number;
+  /** null = ungraded. */
+  points: number | null;
   allowLate: boolean;
   attachments: Attachment[];
 };
@@ -30,6 +31,11 @@ export type AssignmentFormInitial = {
 const LATE_OPTIONS = [
   { value: "allowed", label: "Allowed — tagged Late", description: "Students can still turn it in after the due date." },
   { value: "blocked", label: "Not allowed — stays a draft", description: "After the due date the work is saved as a draft only." },
+] as const;
+
+const GRADING_OPTIONS = [
+  { value: "graded", label: "Graded", description: "Students get a score out of the points below." },
+  { value: "ungraded", label: "Ungraded", description: "No score. You can still read the work and leave a comment." },
 ] as const;
 
 export function AssignmentForm({
@@ -53,13 +59,14 @@ export function AssignmentForm({
   const filePicker = useFilePicker();
   const start = useMemo<AssignmentFormInitial>(
     () =>
-      initial ?? { title: "", instructions: "", dueAt: defaultDueDate(), points: 100, allowLate: true, attachments: [] },
+      initial ?? { title: "", instructions: "", dueAt: defaultDueDate(), points: 100 as number | null, allowLate: true, attachments: [] },
     [initial],
   );
 
   const [title, setTitle] = useState(start.title);
   const [instructions, setInstructions] = useState(start.instructions);
-  const [points, setPoints] = useState(String(start.points));
+  const [grading, setGrading] = useState<"graded" | "ungraded">(start.points === null ? "ungraded" : "graded");
+  const [points, setPoints] = useState(String(start.points ?? 100));
   const [allowLate, setAllowLate] = useState<"allowed" | "blocked">(start.allowLate ? "allowed" : "blocked");
   const [due, setDue] = useState(start.dueAt);
   const [attachments, setAttachments] = useState<Attachment[]>(start.attachments);
@@ -69,7 +76,7 @@ export function AssignmentForm({
   const dirty =
     title !== start.title ||
     instructions !== start.instructions ||
-    Number(points) !== start.points ||
+    (grading === "ungraded" ? null : Number(points)) !== start.points ||
     (allowLate === "allowed") !== start.allowLate ||
     due.getTime() !== start.dueAt.getTime() ||
     attachments.length !== start.attachments.length;
@@ -87,7 +94,7 @@ export function AssignmentForm({
     const next = {
       title: validateAssignmentTitle(title),
       instructions: validateAssignmentInstructions(instructions),
-      points: validatePoints(points),
+      points: grading === "graded" ? validatePoints(points) : null,
       due: validateDue(due, mode),
     };
     setErrors(next);
@@ -97,7 +104,7 @@ export function AssignmentForm({
       title,
       instructions,
       dueAt: due.toISOString(),
-      points: Number(points),
+      points: grading === "graded" ? Number(points) : null,
       allowLate: allowLate === "allowed",
       attachments,
     });
@@ -141,14 +148,17 @@ export function AssignmentForm({
         </View>
       </View>
 
-      <FormField
-        label="Points"
-        value={points}
-        onChangeText={(v) => { setPoints(v); setErrors((e) => ({ ...e, points: null })); }}
-        keyboardType="number-pad"
-        maxLength={5}
-        error={errors.points}
-      />
+      <SelectField label="Grading" value={grading} options={GRADING_OPTIONS} onChange={setGrading} />
+      {grading === "graded" ? (
+        <FormField
+          label="Points"
+          value={points}
+          onChangeText={(v) => { setPoints(v); setErrors((e) => ({ ...e, points: null })); }}
+          keyboardType="number-pad"
+          maxLength={5}
+          error={errors.points}
+        />
+      ) : null}
 
       <SelectField label="Late submissions" value={allowLate} options={LATE_OPTIONS} onChange={setAllowLate} />
 

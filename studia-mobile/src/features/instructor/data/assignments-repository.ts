@@ -7,7 +7,8 @@ export type AssignmentDraft = {
   title: string;
   instructions: string;
   dueAt: string;
-  points: number;
+  /** null = ungraded (no score, comment only). */
+  points: number | null;
   allowLate: boolean;
   attachments: Attachment[];
 };

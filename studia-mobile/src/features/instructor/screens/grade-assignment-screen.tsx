@@ -1,5 +1,6 @@
-// grade-assignment-screen.tsx — one student's assignment submission: their text/file, then score
-// (0..points) + feedback. Graded work appears on the student's side as soon as it is saved.
+// grade-assignment-screen.tsx — one student's assignment submission: their text/file, then a score
+// (0..points) and a comment. An UNGRADED assignment (points = null) has no score: the instructor
+// just leaves a comment and returns the work. Either way it reaches the student as soon as it is saved.
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -11,7 +12,7 @@ import { useRouteIds } from "@/core/logic/route-params";
 import { useOpenFile } from "@/features/shared-screens/hooks/use-open-file";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 import { timeAgo } from "@/features/instructor/logic/format";
-import { useAssignmentSubmissions, useGradeAssignmentSubmission } from "@/features/instructor/hooks/use-assignment-submissions";
+import { useAssignmentSubmissions, useGradeAssignmentSubmission, useReturnAssignmentSubmission } from "@/features/instructor/hooks/use-assignment-submissions";
 import { useInstructorAssignment } from "@/features/instructor/hooks/use-assignments";
 import type { AssignmentSubmission } from "@/features/instructor/data/assignment-submissions-repository";
 
@@ -59,24 +60,25 @@ function GradeForm({
 }: {
   classId: string;
   submission: AssignmentSubmission;
-  max: number;
+  max: number | null;
   onSaved: () => void;
 }) {
   const toast = useToast();
   const openFile = useOpenFile("instructor");
   const grade = useGradeAssignmentSubmission(classId, submission.assignmentId, submission.studentId);
+  const giveBack = useReturnAssignmentSubmission(classId, submission.assignmentId, submission.studentId);
   const [score, setScore] = useState(submission.score === null ? "" : String(submission.score));
   const [feedback, setFeedback] = useState(submission.feedback ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
-    const result = await grade.run({ score, feedback });
+    const result = max === null ? await giveBack.run({ feedback }) : await grade.run({ score, feedback });
     if (!result.ok) {
       setError(result.error.message);
       toast.show(result.error.message, { tone: "red" });
       return;
     }
-    toast.show("Grade saved", { tone: "green" });
+    toast.show(max === null ? "Returned with your comment" : "Grade saved", { tone: "green" });
     onSaved();
   };
 
@@ -92,38 +94,46 @@ function GradeForm({
 
       <Card>
         <Text style={TYPE.label}>Answer</Text>
-        <Text style={[TYPE.body, { marginTop: SPACE.xs }]}>{submission.text ?? "No written answer."}</Text>
+        <Text style={[TYPE.body, { marginTop: SPACE.xs }]}>
+          {submission.text ?? (submission.file ? "No written answer." : "Marked as done, with no note or file.")}
+        </Text>
       </Card>
       {submission.file ? <AttachmentRow attachment={submission.file} onPress={() => openFile(submission.file!.id)} /> : null}
 
-      <FormField
-        label={`Score (out of ${max})`}
-        value={score}
-        onChangeText={(v) => {
-          setScore(v);
-          setError(null);
-        }}
-        keyboardType="decimal-pad"
-        placeholder="0"
-        error={error}
-        maxLength={6}
-      />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
-        {[1, 0.9, 0.75, 0.5, 0].map((p) => {
-          const value = String(Math.round(max * p));
-          return (
-            <Chip
-              key={p}
-              label={value}
-              selected={score.trim() === value}
-              onPress={() => {
-                setScore(value);
-                setError(null);
-              }}
-            />
-          );
-        })}
-      </View>
+      {max === null ? (
+        <Badge label="Ungraded: no score, comment only" tone="primary" />
+      ) : (
+        <>
+        <FormField
+          label={`Score (out of ${max})`}
+          value={score}
+          onChangeText={(v) => {
+            setScore(v);
+            setError(null);
+          }}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          error={error}
+          maxLength={6}
+        />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
+          {[1, 0.9, 0.75, 0.5, 0].map((p) => {
+            const value = String(Math.round(max * p));
+            return (
+              <Chip
+                key={p}
+                label={value}
+                selected={score.trim() === value}
+                onPress={() => {
+                  setScore(value);
+                  setError(null);
+                }}
+              />
+            );
+          })}
+        </View>
+        </>
+      )}
       <FormField
         label="Comment for the student (optional)"
         value={feedback}
@@ -132,7 +142,11 @@ function GradeForm({
         multiline
         maxLength={500}
       />
-      <ActionButton label="Save grade" loading={grade.loading} onPress={save} />
+      <ActionButton
+        label={max === null ? "Return with comment" : "Save grade"}
+        loading={grade.loading || giveBack.loading}
+        onPress={save}
+      />
     </View>
   );
 }

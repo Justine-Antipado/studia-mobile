@@ -176,7 +176,7 @@ export default function ClassDetail() {
                       </div>
                       <div className="dt-card-row">
                         <dt>Points</dt>
-                        <dd>{a.points}</dd>
+                        <dd>{a.points ?? 'Ungraded'}</dd>
                       </div>
                       <div className="dt-card-row">
                         <dt>Late submissions</dt>
