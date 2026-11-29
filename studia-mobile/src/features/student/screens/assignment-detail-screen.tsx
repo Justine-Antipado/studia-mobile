@@ -77,12 +77,12 @@ export default function StudentAssignmentDetail() {
     else if (filePicker.error) toast.show(filePicker.error, { tone: "red" });
   };
 
-  // "Mark as done": turning in with no note and no file (the work happened elsewhere, or nothing
-  // had to be handed in). The instructor can grade it like any other turned-in work.
-  const emptyFresh = isFresh && !file && text.trim().length === 0;
-
-  const submit = async () => {
-    const validation = emptyFresh ? null : validateSubmissionText(text, !file);
+  // Two ways to hand in, both always visible on a fresh assignment:
+  //   Turn in      — needs a note or a file
+  //   Mark as done — turns in with whatever is there, even nothing (the work happened elsewhere, or
+  //                  nothing had to be handed in). The instructor can grade it like any turned-in work.
+  const submit = async (markDone = false) => {
+    const validation = markDone ? validateSubmissionText(text, false) : validateSubmissionText(text, !file);
     if (validation) {
       toast.show(validation, { tone: "red" });
       return;
@@ -93,7 +93,7 @@ export default function StudentAssignmentDetail() {
       return;
     }
     setEditing(false);
-    toast.show(result.value.status === "draft" ? "Saved as draft" : editing ? "Submission updated" : emptyFresh ? "Marked as done" : "Turned in", { tone: "green" });
+    toast.show(result.value.status === "draft" ? "Saved as draft" : editing ? "Submission updated" : markDone ? "Marked as done" : "Turned in", { tone: "green" });
   };
 
   const startEdit = () => {
@@ -199,11 +199,20 @@ export default function StudentAssignmentDetail() {
                 {file ? <AttachmentRow attachment={file} onPress={() => setFile(null)} /> : null}
                 <ActionButton label={file ? "Replace file" : "Attach file"} icon="attach-outline" variant="secondary" onPress={pickFile} />
                 <ActionButton
-                  label={editing ? "Save changes" : emptyFresh ? "Mark as done" : "Turn in"}
-                  icon={emptyFresh ? "checkmark-done-outline" : "send-outline"}
+                  label={editing ? "Save changes" : "Turn in"}
+                  icon="send-outline"
                   loading={attach.loading}
-                  onPress={submit}
+                  onPress={() => submit()}
                 />
+                {!editing ? (
+                  <ActionButton
+                    label="Mark as done"
+                    icon="checkmark-done-outline"
+                    variant="secondary"
+                    loading={attach.loading}
+                    onPress={() => submit(true)}
+                  />
+                ) : null}
                 {editing ? <ActionButton label="Cancel" variant="secondary" onPress={cancelEdit} /> : null}
               </View>
             ) : null}

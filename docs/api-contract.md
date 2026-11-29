@@ -139,7 +139,7 @@ return a `studentId` or email in a comment.
 | `listByClass(classId)` | `GET /student/classes/{classId}/assignments` | `status`: `assigned` · `draft` · `submitted` · `late` · `graded`. |
 | `get(classId, id)` | `GET /student/classes/{classId}/assignments/{id}` | |
 | `attach(classId, id, { text, file })` | `POST /student/classes/{classId}/assignments/{id}/submission` | Multipart. **The server decides the outcome**, not the client: using **its own clock**: past due and late allowed → `late`; past due and late not allowed → keep as `draft`; otherwise `submitted`. When the assignment has `closesAt` and it has passed, reject (409) instead of keeping a draft. Needs `Idempotency-Key`. |
-| *Mark as done* | `POST /student/classes/{classId}/assignments/{id}/submission` | `attach` with no `text` and no `file`: the student turns in with nothing attached. The instructor sees it as turned in and can grade or comment on it. |
+| *Mark as done* | `POST /student/classes/{classId}/assignments/{id}/submission` | `attach` with no `text` and no `file` (the "Mark as done" button, shown next to "Turn in"): the student turns in with nothing required. The instructor sees it as turned in and can grade or comment on it. |
 | `turnIn(classId, id)` | `POST /.../submission/turn-in` | Only valid from `draft`; 409 otherwise. Needs `Idempotency-Key`. |
 
 ### `QuizRepository` — `quizzes-repository.ts` · `useClassQuizzes`, `useQuiz`
