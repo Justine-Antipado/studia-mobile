@@ -7,8 +7,13 @@ import { instructorClassRepository, type ClassDetailsInput } from "@/features/in
 
 const classesKey = cacheKey("instructor", "classes");
 
-export function useInstructorClasses() {
-  return useQuery(classesKey, () => instructorClassRepository.list(), { ttlMs: TTL.static });
+/** Active classes (default) or the archived ones. Both keys sit under `classesKey`, so one invalidate covers both. */
+export function useInstructorClasses(archived = false) {
+  return useQuery(
+    archived ? cacheKey("instructor", "classes", "archived") : classesKey,
+    () => instructorClassRepository.list(archived),
+    { ttlMs: TTL.static },
+  );
 }
 
 export function useInstructorClass(id: string | null) {

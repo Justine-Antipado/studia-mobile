@@ -42,10 +42,10 @@ const toClass = (r: Row, n: number): InstructorClass => ({
 });
 
 export class RemoteInstructorClassRepository implements InstructorClassRepository {
-  list(): Promise<Result<InstructorClass[]>> {
+  list(archived = false): Promise<Result<InstructorClass[]>> {
     return guard(async () => {
       const me = await myId();
-      const rows = must(await db().from("classes").select(COLS).eq("instructor_id", me).eq("archived", false).order("created_at", { ascending: false })) as Row[];
+      const rows = must(await db().from("classes").select(COLS).eq("instructor_id", me).eq("archived", archived).order("created_at", { ascending: false })) as Row[];
       const n = await counts(rows.map((r) => r.id));
       return rows.map((r) => toClass(r, n.get(r.id) ?? 0));
     });

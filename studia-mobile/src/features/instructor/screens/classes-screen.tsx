@@ -1,21 +1,27 @@
-// classes-screen.tsx — Classes tab: list + create class.
+// classes-screen.tsx — Classes tab: list + create class. "Archived" lists archived classes, which
+// is the only way back to one (open it, then Unarchive in its settings).
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { ActionButton, AppList, ListRow, ListState, PageTitle } from "@/shared/components/ui";
+import { ActionButton, AppList, HorizontalChipBar, ListRow, ListState, PageTitle } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { SPACE } from "@/shared/constants/tokens";
 import { plural } from "@/features/instructor/logic/format";
 import { useInstructorClasses } from "@/features/instructor/hooks/use-classes";
 import type { InstructorClass } from "@/features/instructor/types/instructor";
 
+const VIEWS = ["Active", "Archived"] as const;
+type View_ = (typeof VIEWS)[number];
+
 /** Stable empty list: the loading / error / empty states are drawn by ListState below the rows. */
 const NO_ROWS: InstructorClass[] = [];
 
 export default function InstructorClassesScreen() {
   const router = useSafeRouter();
-  const { data, loading, error, refetch } = useInstructorClasses();
+  const [view, setView] = useState<View_>("Active");
+  const archivedView = view === "Archived";
+  const { data, loading, error, refetch } = useInstructorClasses(archivedView);
   const classes = useMemo(() => data ?? [], [data]);
 
   const openCreate = useCallback(() => router.push("/instructor/create-class"), [router]);
@@ -45,6 +51,7 @@ export default function InstructorClassesScreen() {
         title="Classes"
         trailing={<ActionButton label="Create" icon="add" variant="secondary" size="sm" onPress={openCreate} />}
       />
+      <HorizontalChipBar items={VIEWS} value={view} onChange={setView} label="Class list" />
     </View>
   );
 
@@ -68,11 +75,11 @@ export default function InstructorClassesScreen() {
             error={error}
             empty={!loading && classes.length === 0}
             onRetry={refetch}
-            emptyIcon="school-outline"
-            emptyTitle="No classes yet"
+            emptyIcon={archivedView ? "archive-outline" : "school-outline"}
+            emptyTitle={archivedView ? "No archived classes" : "No classes yet"}
             // F7: no second "Create class" button down here — the header action is always in reach
             // and two buttons for one action is what the empty state used to add.
-            emptyMessage="Use Create above to add your first class."
+            emptyMessage={archivedView ? "Classes you archive show up here, where you can unarchive them." : "Use Create above to add your first class."}
           >
             {null}
           </ListState>

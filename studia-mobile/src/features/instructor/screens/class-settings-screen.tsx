@@ -119,6 +119,9 @@ function SettingsForm({ cls, fallback }: { cls: InstructorClass; fallback: Param
     const result = await archive.run(!cls.archived);
     if (result.ok) {
       toast.show(cls.archived ? "Class unarchived" : "Class archived", { tone: "green" });
+      // Back to the Classes list: an archived class is no longer in it, so staying here would
+      // leave the instructor on a page they cannot get back to (Archived view on that list).
+      router.replace("/instructor/classes");
     } else {
       toast.show(result.error.message, { tone: "red" });
     }
