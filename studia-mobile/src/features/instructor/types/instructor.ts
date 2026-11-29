@@ -155,8 +155,12 @@ export type Submission = {
 };
 
 export type GradingGroup = {
-  quizId: string;
-  quizTitle: string;
+  kind: "quiz" | "assignment";
+  /** Quiz id or assignment id, depending on `kind`. */
+  refId: string;
+  /** Needed to open an assignment; null for a quiz. */
+  classId: string | null;
+  title: string;
   classCode: string;
   count: number;
   oldestAt: string;

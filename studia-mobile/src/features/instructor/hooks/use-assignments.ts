@@ -5,6 +5,7 @@ import { useMutation } from "@/core/data/repository/use-mutation";
 import { useQuery } from "@/core/data/repository/use-query";
 import type { AssignmentDraft } from "@/features/instructor/data/assignments-repository";
 import { instructorAssignmentRepository } from "@/features/instructor/data/assignments-repository";
+import { pendingAssignmentsKey } from "@/features/instructor/hooks/use-assignment-submissions";
 
 const listKey = (classId: string) => cacheKey("instructor", "classes", classId, "assignments");
 const itemKey = (classId: string, id: string) => cacheKey("instructor", "classes", classId, "assignments", id);
@@ -32,12 +33,12 @@ export function useCreateAssignment(classId: string) {
 
 export function useUpdateAssignment(classId: string, id: string) {
   return useMutation((draft: AssignmentDraft) => instructorAssignmentRepository.update(classId, id, draft), {
-    invalidate: () => [listKey(classId), itemKey(classId, id)],
+    invalidate: () => [listKey(classId), itemKey(classId, id), pendingAssignmentsKey],
   });
 }
 
 export function useDeleteAssignment(classId: string) {
   return useMutation((id: string) => instructorAssignmentRepository.remove(classId, id), {
-    invalidate: (id) => [listKey(classId), itemKey(classId, id)],
+    invalidate: (id) => [listKey(classId), itemKey(classId, id), pendingAssignmentsKey],
   });
 }

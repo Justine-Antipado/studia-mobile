@@ -5,6 +5,9 @@ import { useMutation } from "@/core/data/repository/use-mutation";
 import { useQuery } from "@/core/data/repository/use-query";
 import { assignmentSubmissionRepository } from "@/features/instructor/data/assignment-submissions-repository";
 
+/** Turned-in assignments waiting for a grade, across every class (Home count + To Grade tab). */
+export const pendingAssignmentsKey = cacheKey("instructor", "assignments-pending");
+
 const listKey = (classId: string, assignmentId: string) =>
   cacheKey("instructor", "classes", classId, "assignments", assignmentId, "submissions");
 
@@ -16,11 +19,15 @@ export function useAssignmentSubmissions(classId: string | null, assignmentId: s
   );
 }
 
+export function usePendingAssignmentWork() {
+  return useQuery(pendingAssignmentsKey, () => assignmentSubmissionRepository.listPending(), { ttlMs: TTL.live });
+}
+
 export function useGradeAssignmentSubmission(classId: string, assignmentId: string, studentId: string) {
   return useMutation(
     ({ score, feedback }: { score: string; feedback: string }) =>
       assignmentSubmissionRepository.grade(classId, assignmentId, studentId, score, feedback),
-    { invalidate: () => listKey(classId, assignmentId) },
+    { invalidate: () => [listKey(classId, assignmentId), pendingAssignmentsKey] },
   );
 }
 
@@ -28,6 +35,6 @@ export function useGradeAssignmentSubmission(classId: string, assignmentId: stri
 export function useReturnAssignmentSubmission(classId: string, assignmentId: string, studentId: string) {
   return useMutation(
     ({ feedback }: { feedback: string }) => assignmentSubmissionRepository.returnWork(classId, assignmentId, studentId, feedback),
-    { invalidate: () => listKey(classId, assignmentId) },
+    { invalidate: () => [listKey(classId, assignmentId), pendingAssignmentsKey] },
   );
 }

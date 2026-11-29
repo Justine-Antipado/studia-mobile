@@ -21,15 +21,18 @@ export default function InstructorHomeScreen() {
 
   const nextGrading = stats.data?.nextGrading ?? null;
 
-  const openGrading = useCallback(
-    () =>
-      router.push(
-        nextGrading
-          ? { pathname: "/instructor/grading", params: { quizId: nextGrading.quizId } }
-          : "/instructor/grading",
-      ),
-    [router, nextGrading],
-  );
+  // The oldest waiting item first: a quiz opens the grading queue for it, an assignment opens its
+  // Student Work tab.
+  const openGrading = useCallback(() => {
+    if (nextGrading?.kind === "assignment" && nextGrading.classId) {
+      router.push({
+        pathname: "/instructor/assignment-detail",
+        params: { classId: nextGrading.classId, id: nextGrading.refId, tab: "Student Work" },
+      });
+    } else {
+      router.push(nextGrading ? { pathname: "/instructor/grading", params: { quizId: nextGrading.refId } } : "/instructor/grading");
+    }
+  }, [router, nextGrading]);
 
   const openClasses = useCallback(() => router.push("/instructor/classes"), [router]);
   const openCreateQuiz = useCallback(() => router.push("/instructor/create-quiz"), [router]);
@@ -80,7 +83,7 @@ export default function InstructorHomeScreen() {
                     iconColor={TONES.orange.fg}
                     eyebrow="Needs grading"
                     title={`${plural(stats.data.pendingCount, "submission")} waiting`}
-                    subtitle={`${nextGrading.quizTitle}, ${nextGrading.classCode} · Oldest ${timeAgo(nextGrading.oldestAt)}`}
+                    subtitle={`${nextGrading.title}, ${nextGrading.classCode} · Oldest ${timeAgo(nextGrading.oldestAt)}`}
                     onPress={openGrading}
                   />
                 ) : (

@@ -1,5 +1,8 @@
 // assessments-screen.tsx — Assessments tab: AI synthesizer banner, manual create, quizzes list,
-// needs-grading shortcut (docs/ROUTE-MAP.md). Per-class grades live on the class's own Grades tab.
+// To Grade tab (docs/ROUTE-MAP.md): quiz attempts that need review AND turned-in assignments that
+// have no grade yet, oldest first. There is no gradebook; grading happens inside each task.
+import type { Href } from "expo-router";
+
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -11,8 +14,18 @@ import type { Tone } from "@/shared/constants/studia-colors";
 import { SPACE } from "@/shared/constants/tokens";
 import { timeAgo } from "@/features/instructor/logic/format";
 import { useQuizzes } from "@/features/instructor/hooks/use-quizzes";
+import { usePendingAssignmentWork } from "@/features/instructor/hooks/use-assignment-submissions";
 import { useAllSubmissions } from "@/features/instructor/hooks/use-submissions";
 import type { QuizStatus } from "@/features/instructor/types/instructor";
+
+type ToGrade = {
+  key: string;
+  kind: "quiz" | "assignment";
+  eyebrow: string;
+  studentName: string;
+  submittedAt: string;
+  open: Href;
+};
 
 const TABS = ["Quizzes", "To Grade"] as const;
 type Tab = (typeof TABS)[number];
@@ -25,10 +38,29 @@ export default function InstructorAssessmentsScreen() {
   const quizzes = useQuizzes();
   const submissions = useAllSubmissions();
 
-  const pending = useMemo(
-    () => (submissions.data ?? []).filter((s) => s.score === null).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)),
-    [submissions.data],
-  );
+  const assignments = usePendingAssignmentWork();
+
+  const pending = useMemo<ToGrade[]>(() => {
+    const quizzesToGrade = (submissions.data ?? [])
+      .filter((x) => x.score === null)
+      .map<ToGrade>((x) => ({
+        key: `quiz:${x.id}`,
+        kind: "quiz",
+        eyebrow: `${x.classCode} · ${x.quizTitle}`,
+        studentName: x.studentName,
+        submittedAt: x.submittedAt,
+        open: { pathname: "/instructor/grade-submission", params: { id: x.id } },
+      }));
+    const assignmentsToGrade = (assignments.data ?? []).map<ToGrade>((x) => ({
+      key: `assignment:${x.assignmentId}:${x.studentId}`,
+      kind: "assignment",
+      eyebrow: `${x.classCode} · ${x.assignmentTitle}`,
+      studentName: x.studentName,
+      submittedAt: x.submittedAt,
+      open: { pathname: "/instructor/grade-assignment", params: { classId: x.classId, assignmentId: x.assignmentId, studentId: x.studentId } },
+    }));
+    return [...quizzesToGrade, ...assignmentsToGrade].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  }, [submissions.data, assignments.data]);
 
   return (
     <Screen role="instructor" scope="instructor/assessments">
@@ -76,25 +108,28 @@ export default function InstructorAssessmentsScreen() {
 
       {tab === "To Grade" ? (
         <ListState
-          loading={submissions.loading}
-          error={submissions.error}
-          onRetry={submissions.refetch}
-          empty={!submissions.loading && pending.length === 0}
+          loading={submissions.loading || assignments.loading}
+          error={submissions.error ?? assignments.error}
+          onRetry={() => {
+            submissions.refetch();
+            assignments.refetch();
+          }}
+          empty={!(submissions.loading || assignments.loading) && pending.length === 0}
           emptyIcon="checkmark-done-outline"
           emptyTitle="All caught up"
-          emptyMessage="Every submission has been graded."
+          emptyMessage="Every quiz and assignment that was turned in has been graded."
         >
           <View style={{ gap: SPACE.md }}>
             {pending.map((x) => (
               <ListRow
-                key={x.id}
-                icon="document-text-outline"
+                key={x.key}
+                icon={x.kind === "quiz" ? "help-circle-outline" : "document-text-outline"}
                 iconBg="#FDF0E3"
                 iconColor={C.orange}
-                eyebrow={`${x.classCode} · ${x.quizTitle}`}
+                eyebrow={x.eyebrow}
                 title={x.studentName}
-                subtitle={`Submitted ${timeAgo(x.submittedAt)}`}
-                onPress={() => router.push({ pathname: "/instructor/grade-submission", params: { id: x.id } })}
+                subtitle={`${x.kind === "quiz" ? "Quiz" : "Assignment"} · Submitted ${timeAgo(x.submittedAt)}`}
+                onPress={() => router.push(x.open)}
               />
             ))}
           </View>

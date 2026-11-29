@@ -20,7 +20,21 @@ export type AssignmentSubmission = {
   gradedAt: string | null;
 };
 
+/** One turned-in assignment that still waits for the instructor (not graded / returned yet). */
+export type PendingAssignmentWork = {
+  assignmentId: string;
+  classId: string;
+  classCode: string;
+  assignmentTitle: string;
+  studentId: string;
+  studentName: string;
+  submittedAt: string;
+  late: boolean;
+};
+
 export interface AssignmentSubmissionRepository {
+  /** Every turned-in, ungraded assignment across the instructor's classes (oldest first). */
+  listPending(): Promise<Result<PendingAssignmentWork[]>>;
   listByAssignment(classId: string, assignmentId: string): Promise<Result<AssignmentSubmission[]>>;
   get(classId: string, assignmentId: string, studentId: string): Promise<Result<AssignmentSubmission | null>>;
   grade(

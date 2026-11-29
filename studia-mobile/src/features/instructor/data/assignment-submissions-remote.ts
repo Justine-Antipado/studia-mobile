@@ -8,6 +8,7 @@ import type {
   AssignmentSubmission,
   AssignmentSubmissionRepository,
   AssignmentSubmissionStatus,
+  PendingAssignmentWork,
 } from "@/features/instructor/data/assignment-submissions-repository";
 import { parseScore } from "@/features/instructor/logic/quiz-validation";
 
@@ -57,7 +58,50 @@ async function load(classId: string, assignmentId: string): Promise<AssignmentSu
   return students.map((u) => row(assignmentId, u.id, u.name, byStudent.get(u.id))).sort((x, y) => x.studentName.localeCompare(y.studentName));
 }
 
+type PendingRow = {
+  assignment_id: string;
+  student_id: string;
+  status: "submitted" | "late";
+  submitted_at: string;
+  student: { full_name: string } | null;
+  assignment: { title: string; class_id: string; deleted_at: string | null; class: { subject_code: string; deleted_at: string | null } | null } | null;
+};
+
+async function loadPending(): Promise<PendingAssignmentWork[]> {
+  const rows = must(
+    await db()
+      .from("assignment_submissions")
+      .select(
+        "assignment_id, student_id, status, submitted_at, student:users!assignment_submissions_student_id_fkey(full_name), assignment:assignments(title, class_id, deleted_at, class:classes(subject_code, deleted_at))",
+      )
+      .in("status", ["submitted", "late"])
+      .order("submitted_at", { ascending: true }),
+  ) as unknown as PendingRow[];
+  const live = rows.filter((r) => r.assignment && !r.assignment.deleted_at && r.assignment.class && !r.assignment.class.deleted_at);
+  if (live.length === 0) return [];
+  // Same roster rule as the assignment page: a student who left the class is not listed there.
+  const classIds = [...new Set(live.map((r) => r.assignment!.class_id))];
+  const enrolled = must(await db().from("class_enrollments").select("class_id, student_id").in("class_id", classIds).is("left_at", null)) as { class_id: string; student_id: string }[];
+  const inClass = new Set(enrolled.map((e) => `${e.class_id}|${e.student_id}`));
+  return live
+    .filter((r) => inClass.has(`${r.assignment!.class_id}|${r.student_id}`))
+    .map((r) => ({
+      assignmentId: r.assignment_id,
+      classId: r.assignment!.class_id,
+      classCode: r.assignment!.class!.subject_code,
+      assignmentTitle: r.assignment!.title,
+      studentId: r.student_id,
+      studentName: r.student?.full_name ?? "Former student",
+      submittedAt: r.submitted_at,
+      late: r.status === "late",
+    }));
+}
+
 export class RemoteAssignmentSubmissionRepository implements AssignmentSubmissionRepository {
+  listPending(): Promise<Result<PendingAssignmentWork[]>> {
+    return guard(loadPending);
+  }
+
   listByAssignment(classId: string, assignmentId: string): Promise<Result<AssignmentSubmission[]>> {
     return guard(async () => (await load(classId, assignmentId)) ?? []);
   }
