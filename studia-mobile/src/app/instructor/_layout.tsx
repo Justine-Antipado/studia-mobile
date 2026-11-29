@@ -5,7 +5,7 @@
 // Expo's recommended pattern is tabs nested in an outer stack, which also gives a real back stack.
 //
 //   instructor/_layout.tsx        <- this Stack
-//   instructor/(tabs)/_layout.tsx <- Tabs: home, classes, assessments, ai
+//   instructor/(tabs)/_layout.tsx <- Tabs: home, classes, ai
 //   instructor/account.tsx, notifications.tsx, class-detail.tsx, ...  <- sub pages (Stack screens)
 //
 // account and notifications moved out of the tab bar: the header's avatar and bell (app-header.tsx)

@@ -27,8 +27,10 @@ const STATUS_LABEL: Record<QuizStatus, string> = { draft: "Draft", published: "P
 export default function QuizDetailScreen() {
   const id = useRouteId();
   const router = useSafeRouter();
-  const goBack = useSafeBack("/instructor/assessments");
   const { data: quiz, loading, error, refetch } = useQuiz(id);
+  const goBack = useSafeBack(
+    quiz ? { pathname: "/instructor/class-detail", params: { id: quiz.classId, tab: "Assessments" } } : "/instructor/classes",
+  );
   const deleteQuiz = useDeleteQuiz(quiz?.classId ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tab, setTab] = useRouteEnum<Tab>("tab", TABS, "Instructions");
@@ -79,6 +81,7 @@ export default function QuizDetailScreen() {
                   <Text style={[TYPE.muted, { marginTop: 4 }]}>
                     {quiz.questions.length} question{quiz.questions.length === 1 ? "" : "s"} · {quiz.source === "ai" ? "AI-generated" : "Manual"}
                   </Text>
+                  {quiz.opensAt ? <Text style={TYPE.muted}>{`Opens ${formatDateTime(new Date(quiz.opensAt))}`}</Text> : null}
                   {quiz.dueAt ? <Text style={TYPE.muted}>{dueLabel(quiz.dueAt)}</Text> : null}
                   <Text style={TYPE.muted}>
                     {quiz.allowLate && quiz.closesAt ? `Late attempts allowed until ${formatDateTime(new Date(quiz.closesAt))}` : "No late attempts"}

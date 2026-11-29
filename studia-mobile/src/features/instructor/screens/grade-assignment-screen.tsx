@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ActionButton, Badge, Card, Chip, FormField, ListState, PageTitle, useToast } from "@/shared/components/ui";
+import { ActionButton, Badge, Card, FormField, ListState, PageTitle, useToast } from "@/shared/components/ui";
 import { AttachmentRow } from "@/shared/components/ui/attachment-row";
 import { Screen } from "@/shared/components/ui/screen";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
@@ -103,7 +103,6 @@ function GradeForm({
       {max === null ? (
         <Badge label="Ungraded: no score, comment only" tone="primary" />
       ) : (
-        <>
         <FormField
           label={`Score (out of ${max})`}
           value={score}
@@ -116,23 +115,6 @@ function GradeForm({
           error={error}
           maxLength={6}
         />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
-          {[1, 0.9, 0.75, 0.5, 0].map((p) => {
-            const value = String(Math.round(max * p));
-            return (
-              <Chip
-                key={p}
-                label={value}
-                selected={score.trim() === value}
-                onPress={() => {
-                  setScore(value);
-                  setError(null);
-                }}
-              />
-            );
-          })}
-        </View>
-        </>
       )}
       <FormField
         label="Comment for the student (optional)"

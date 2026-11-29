@@ -2,6 +2,7 @@
 // Full create/upload flows are modal ROUTES (see core/config/transitions.ts), not sheets.
 import type { ReactNode } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -9,7 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/shared/components/ui/icon";
@@ -40,8 +40,6 @@ export function BottomSheet({
       transparent
       animationType="slide"
       statusBarTranslucent
-      // react-native-keyboard-controller needs both bars translucent to measure the keyboard inside a Modal on Android.
-      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <Pressable style={s.backdrop} accessibilityLabel="Close" onPress={onClose} />

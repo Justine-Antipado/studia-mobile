@@ -3,12 +3,14 @@
 // itself, G3). G4: no filter and no sort — the bucket dropdown is the only control and the list is
 // always soonest due first.
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
-import { useCallback, useMemo, useState } from "react";
+import { useFocusEffect, useNavigation } from "expo-router";
+import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { AppList, FilterPillSheet, ListState, PageTitle, ProgressBar, type FilterGroup } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { SPACE } from "@/shared/constants/tokens";
+import { useRouteEnum } from "@/core/logic/route-params";
 import { TaskRow } from "@/features/student/components/task-row";
 import { useTasks } from "@/features/student/hooks/use-tasks";
 import { TASK_TABS, tasksForTab, type TaskTab } from "@/features/student/logic/task-filters";
@@ -32,7 +34,22 @@ const EMPTY_MESSAGE: Record<TaskTab, string> = {
 export default function StudentTodo() {
   const router = useSafeRouter();
   const { data, loading, error, refetch } = useTasks();
-  const [tab, setTab] = useState<TaskTab>("All");
+  // The filter lives in the URL so the Home stat cards can open To-do with it already applied.
+  const [tab, setTab] = useRouteEnum("tab", TASK_TABS, "All");
+
+  // Switching to another tab puts the filter back to the default. Opening a task also blurs this
+  // screen but leaves To-do the selected tab, so the filter is still there on the way back.
+  const navigation = useNavigation();
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        const state = navigation.getState();
+        // navigation.setParams, not router.setParams: the router one would hit the newly focused tab.
+        if (state && state.routes[state.index]?.name !== "todo") navigation.setParams({ tab: undefined } as never);
+      },
+      [navigation],
+    ),
+  );
 
   const tasks = useMemo(() => data ?? [], [data]);
   const doneCount = useMemo(() => tasks.filter((t) => t.done).length, [tasks]);

@@ -1,5 +1,6 @@
-// task-filters.ts — pure filtering/sorting for the To-do list (and the Home "today" bucket), so
-// both screens agree on what "Today" means: due today OR already overdue and not done.
+// task-filters.ts — pure filtering/sorting for the To-do list (and the Home stat cards), so both
+// screens agree on the buckets. Open work is in exactly one of Today (due on the current day and
+// not past its time yet), Upcoming, or Overdue.
 import { isOverdue } from "@/features/student/logic/format";
 import type { Task } from "@/features/student/types/student";
 
@@ -16,7 +17,7 @@ export function matchesTab(task: Task, tab: TaskTab): boolean {
   if (tab === "Done") return task.done;
   if (task.done) return false;
   if (tab === "Overdue") return late(task.dueAt);
-  if (tab === "Today") return isDueToday(task.dueAt) || late(task.dueAt);
+  if (tab === "Today") return isDueToday(task.dueAt) && !late(task.dueAt);
   return !late(task.dueAt) && !isDueToday(task.dueAt);
 }
 

@@ -8,6 +8,9 @@ export type CacheEntry<T> = { data: T; fetchedAt: number; staleAt: number };
 
 type Listener = () => void;
 
+/** `staleAt` of an entry that revalidateAll() wants refetched right now. */
+export const STALE_NOW = 0;
+
 export class QueryCache {
   constructor(private readonly store: CacheStore = new MemoryCacheStore()) {}
 
@@ -67,6 +70,20 @@ export class QueryCache {
         this.notify(key);
       }
     }
+  }
+
+  /**
+   * Something changed on the server (live-updates.ts): mark every entry stale and tell the mounted
+   * queries to refetch. Unlike clear(), nothing is dropped, so screens do not blank or flash.
+   */
+  revalidateAll(): void {
+    // A signed file URL is different on every fetch, which would reload the document being read.
+    const live = (key: string) => !key.startsWith("file:");
+    for (const key of this.store.keys()) {
+      const entry = this.getEntry(key);
+      if (entry && live(key)) entry.staleAt = STALE_NOW;
+    }
+    for (const key of this.listeners.keys()) if (live(key)) this.notify(key);
   }
 
   /** Clears everything. Call on logout and on role/user switch. */

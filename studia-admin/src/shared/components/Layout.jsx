@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { env } from '../../core/config/env';
 import { descriptionFor, titleFor } from '../../core/config/navigation';
 import * as api from '../../core/data/api';
+import { notifyLiveChange } from '../../core/state/liveChanges';
 import { setNavCounts, useNavCounts } from '../../core/state/navCounts';
 // TODO(refactor): shared/ should not import features/ — move AuthContext into core/ later.
 import { useAuth } from '../../features/auth/hooks/useAuth';
@@ -26,6 +27,9 @@ export default function Layout() {
   const setNavOpen = useCallback((next) => setDrawerOn(next ? pathname : null), [pathname]);
 
   useDocumentTitle(titleFor(pathname, env.appName), descriptionFor(pathname));
+
+  // Live updates: one subscription for the whole portal. Every useAsync on screen refetches.
+  useEffect(() => api.subscribeToChanges(notifyLiveChange), []);
 
   // Sidebar badges (unread notifications, …). A failure here must never break
   // the shell, so the error is swallowed and the badges simply stay empty.

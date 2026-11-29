@@ -15,7 +15,8 @@ const db = new PGlite();
 await db.exec(readFileSync(join(here, "stubs.sql"), "utf8"));
 for (const f of readdirSync(migDir).filter((n) => n.endsWith(".sql")).sort()) {
   if (Number(f.slice(12, 14)) > upto) continue; // 202601010000NN_name.sql
-  await db.exec(readFileSync(join(migDir, f), "utf8"));
+  // Supabase-only extensions are stubbed in stubs.sql
+  await db.exec(readFileSync(join(migDir, f), "utf8").replace(/^create extension[^;]*\b(pg_net|pg_cron)\b[^;]*;/gim, ""));
 }
 await db.exec(readFileSync(join(here, "fixtures.sql"), "utf8"));
 

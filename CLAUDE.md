@@ -74,6 +74,12 @@ Supabase implementation. `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_
   before the removal read "nothing is blocked" instead of crashing; drop them once those are retired.
   `settings.system` survives for `storage_quota_mb` (the admin storage alert) and has no UI.
 
+- **Live updates** (migration 048): triggers bump per-user rows in `data_signals`; the phone
+  (`core/logic/live-updates.ts` → `queryCache.revalidateAll()`) and the admin (`Layout` →
+  `core/state/liveChanges.js` → every `useAsync`) refetch in place. **A new table that a screen shows
+  needs a branch in `private.trg_signal()` and a trigger**, and a read must never write something
+  that signals its own reader (refresh loop).
+
 `docs/api-contract.md` maps every repository method to the endpoint the backend has to build, and
 lists what the server must enforce itself (it must never trust client-side validation). When
 changing auth behavior or data shapes, keep `docs/api-contract.md` and the migrations consistent.

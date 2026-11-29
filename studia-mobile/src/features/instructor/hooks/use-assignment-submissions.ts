@@ -5,7 +5,7 @@ import { useMutation } from "@/core/data/repository/use-mutation";
 import { useQuery } from "@/core/data/repository/use-query";
 import { assignmentSubmissionRepository } from "@/features/instructor/data/assignment-submissions-repository";
 
-/** Turned-in assignments waiting for a grade, across every class (Home count + To Grade tab). */
+/** Turned-in assignments waiting for a grade, across every class (Home To Grade count). */
 export const pendingAssignmentsKey = cacheKey("instructor", "assignments-pending");
 
 const listKey = (classId: string, assignmentId: string) =>

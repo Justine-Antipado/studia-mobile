@@ -147,7 +147,8 @@ return a `studentId` or email in a comment.
 | Method | Endpoint | Notes |
 |---|---|---|
 | `listByClass(classId)` | `GET /student/classes/{classId}/quizzes` | Published quizzes only. |
-| `get(classId, id)` | `GET /student/classes/{classId}/quizzes/{id}` | **Must not include the correct answers** before the attempt is submitted. Includes `dueAt`, `allowLate`, `timeLimitMin` and a server-computed `closed` flag (the client only displays it). |
+| `get(classId, id)` | `GET /student/classes/{classId}/quizzes/{id}` | **Must not include the correct answers** before the attempt is submitted, and **no questions at all** before the student has started (migration 049). Includes `opensAt`, `dueAt`, `allowLate`, `timeLimitMin`, `questionCount`, `totalPoints`, `inProgress` and the `closed` / `notYetOpen` flags (display only; the server enforces both). |
+| `startAttempt(quizId)` | `rpc start_quiz` | Called when the student taps **Start**, never on opening the screen. Starts or resumes the attempt and returns `secondsLeft`. Refused before `opensAt` and after the quiz has closed. |
 | `submitAttempt(classId, quizId, answers)` | `POST /student/classes/{classId}/quizzes/{quizId}/attempts` | The server scores it and returns the attempt with per-question rationale. One attempt unless the quiz allows more (409). **409 `quiz_closed`** after the due date when late is not allowed, or after `closesAt`; an attempt accepted after the due date is stored with `late = true`. The time limit must also be enforced from a server-side `started_at`, not the client countdown. Needs `Idempotency-Key`. |
 
 ### `TaskRepository` — `tasks-repository.ts` · `useTasks`, `useToggleTask`
@@ -228,7 +229,7 @@ the class before doing anything.
 | `update(classId, id, draft)` | `PATCH /instructor/classes/{classId}/assignments/{id}` | Same body. **The attachment list in the body replaces the stored list**, so the client must send the existing attachments it wants to keep (the edit form preloads them); removed ones must also be deleted from Storage. Rules: `points` cannot go below a score already given (422); grading cannot be switched on/off once any work is `graded`/returned (422); moving `dueAt` re-tags turned-in work `submitted` ↔ `late` and leaves `graded` alone (migration 011 trigger). Past due dates are allowed on edit (to extend a deadline) but not on create. |
 | `listSubmissions(classId, id)` | `GET /instructor/classes/{classId}/assignments/{id}/submissions` | The class roster **left-joined** with submissions: one row per enrolled student with `status` = `missing` · `draft` · `submitted` · `late` · `graded`, `submittedAt`, `text`, `file` (signed URL, short expiry), `score`, `feedback`, `gradedAt`. Class owner only. |
 | `gradeSubmission(classId, id, studentId, { score, feedback })` | `POST /instructor/classes/{classId}/assignments/{id}/submissions/{studentId}/grade` | `0 ≤ score ≤ assignment.points` (also a DB trigger). 409 when the student has not turned it in (`draft`/`missing`). Sets `status = graded`; the grade is then visible to the student. Needs `Idempotency-Key`. |
-| `listPending()` | `GET /instructor/assignments/pending` | Every turned-in assignment (`submitted`/`late`, not `graded`) across the caller's classes, oldest first: `{ assignmentId, classId, classCode, assignmentTitle, studentId, studentName, submittedAt, late }`. Skips deleted assignments/classes and students who left the class. Feeds the Home "To Grade" count and the Assessments → To Grade tab together with the quiz attempts that need review. |
+| `listPending()` | `GET /instructor/assignments/pending` | Every turned-in assignment (`submitted`/`late`, not `graded`) across the caller's classes, oldest first: `{ assignmentId, classId, classCode, assignmentTitle, studentId, studentName, submittedAt, late }`. Skips deleted assignments/classes and students who left the class. Feeds the Home "To Grade" count and the Needs Grading page together with the quiz attempts that need review. |
 | `returnWork(classId, id, studentId, { feedback })` | `POST /instructor/classes/{classId}/assignments/{id}/submissions/{studentId}/return` | Ungraded assignments only (`assignment.points` is null; 422 otherwise). Same as grading but without a score: sets `status = graded`, `score = null`, stores the comment, and the student is notified. 409 when the student has not turned it in. `grade` is refused (422) on an ungraded assignment. |
 | `remove(classId, id)` | `DELETE /instructor/classes/{classId}/assignments/{id}` | |
 
@@ -247,7 +248,7 @@ the class before doing anything.
 | `list()` | `GET /instructor/quizzes` | Across all of the instructor's classes. |
 | `listByClass(classId)` | `GET /instructor/classes/{classId}/quizzes` | |
 | `get(id)` | `GET /instructor/quizzes/{id}` | Includes correct answers (instructor view). |
-| `create(draft, publish)` | `POST /instructor/quizzes` | `status` = `draft` or `published` from `publish`. Question kinds: `mc` (one `correctIndex`), `identification`, `essay`. Each question carries a Bloom level and a difficulty. Schedule: `{ dueAt, allowLate, closesAt?, timeLimitMin? }`; publishing requires a future `dueAt`, and `closesAt` > `dueAt` when `allowLate` (migration 011 constraints). Needs `Idempotency-Key`. |
+| `create(draft, publish)` | `POST /instructor/quizzes` | `status` = `draft` or `published` from `publish`. Question kinds: `mc` (one `correctIndex`), `identification`, `essay`. `bloom` and `difficulty` are nullable; the app no longer asks for them and sends `null` on new questions (older quizzes keep their values). Schedule: `{ opensAt?, dueAt, allowLate, closesAt?, timeLimitMin? }`; publishing requires a future `dueAt`, `opensAt` < `dueAt` (null = open on publish), and `closesAt` > `dueAt` when `allowLate` (migrations 011 and 049). **Several classes** (`extraClasses`): `rpc save_quiz_to_classes` makes one independent copy per class, each with its own schedule, attempts and grades, all saved or none (max 30). Later edits change only the copy being edited. Needs `Idempotency-Key`. |
 | `update(id, draft, publish)` | `PUT /instructor/quizzes/{id}` | Same body. **Once any attempt exists the questions, options and answer keys are frozen** (409; DB trigger in migration 011): only the title and the schedule may change, and the quiz cannot go back to `draft`. On a published quiz the due date may be extended even after it has passed. |
 | `remove(id)` | `DELETE /instructor/quizzes/{id}` | Refuse (409) once attempts exist, or archive instead. |
 
@@ -313,7 +314,7 @@ interface yet (see "Known gaps"). The endpoints they need:
 |---|---|---|
 | Transcribe an uploaded video | (internal, triggered by the material upload) | Async; the material's `state` goes `processing` → `ready`/`failed`. |
 | Summarize a lesson / transcript | `POST /ai/summary` | `{ sourceId, mode: "bullets"\|"tldr"\|"mindmap" }`. Cache by `sourceId` + mode until the source changes; a "Regenerate" action must be able to bypass that cache. |
-| Generate a quiz | `POST /ai/quiz` | `{ sourceId, count, difficulty, bloomLevels }` → Multiple Choice only. |
+| Generate a quiz | `POST /ai/quiz` | `{ topic, count, difficulty }` → Multiple Choice only. The app always sends `difficulty: "Medium"`; the instructor does not choose it. |
 | Chat | `POST /ai/chat` | `{ messages }`, streaming preferred. |
 | Study planner | `POST /student/planner/regenerate` | Same endpoint as the planner above. |
 
@@ -525,8 +526,10 @@ the rest. The mobile mock implements the same rules so the UI can be exercised w
   Drafts are never visible to students (RLS `status = 'published'`).
 - **Comments:** class members and the class owner may comment; the author or the class owner may
   delete.
-- **Not built yet:** quiz `opens_at`, a per-attempt server `started_at` for the time limit, and
-  `max_attempts > 1` in the student UI.
+- **Quiz start (migrations 033, 049):** `start_quiz` stamps `started_at` from the server clock. No
+  attempt can be created before `opens_at`, and `quiz_questions` / `quiz_options` are readable by a
+  student only once they have an attempt.
+- **Not built yet:** `max_attempts > 1` in the student UI.
 
 ## Known gaps
 

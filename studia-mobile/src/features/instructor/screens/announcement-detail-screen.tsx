@@ -1,15 +1,15 @@
 // announcement-detail-screen.tsx — announcement body + comments (post as instructor, delete any),
 // delete the announcement itself.
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet } from "react-native";
 
-import { ActionButton, Avatar, Badge, Card, CommentComposer, ConfirmDialog, ListState, PageTitle, SectionHeader, useToast } from "@/shared/components/ui";
+import { AnnouncementThread, ConfirmDialog, Icon, ListState, PageTitle, useToast } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { C } from "@/shared/constants/studia-colors";
+import { BUTTON, HIT_SLOP } from "@/shared/constants/tokens";
 import { useRouteIds } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
-import { CommentRow } from "@/shared/components/ui/comment-row";
 import { timeAgo } from "@/features/instructor/logic/format";
 import { validateCommentText } from "@/features/student/logic/validators";
 import { useAddComment, useAnnouncement, useDeleteAnnouncement, useDeleteComment } from "@/features/instructor/hooks/use-announcements";
@@ -21,7 +21,7 @@ export default function InstructorAnnouncementDetailScreen() {
   const goBack = useSafeBack(classId ? { pathname: "/instructor/class-detail", params: { id: classId } } : "/instructor/classes");
   const { data: announcement, loading, error, refetch } = useAnnouncement(classId, id);
   const addComment = useAddComment(classId ?? "", id ?? "");
-  const deleteComment = useDeleteComment(classId ?? "", id ?? "");
+  const { run: deleteComment } = useDeleteComment(classId ?? "", id ?? "");
   const deleteAnnouncement = useDeleteAnnouncement(classId ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -32,9 +32,33 @@ export default function InstructorAnnouncementDetailScreen() {
     if (result.ok && classId) router.replace({ pathname: "/instructor/class-detail", params: { id: classId } });
   };
 
+  const removeComment = useCallback(
+    (commentId: string) =>
+      void deleteComment(commentId).then((r) => {
+        if (!r.ok) toast.show(r.error.message, { tone: "red" });
+      }),
+    [deleteComment, toast],
+  );
+
   return (
-    <Screen role="instructor" scope="instructor/announcement-detail">
-      <PageTitle title="Announcement" onBack={goBack} />
+    <Screen role="instructor" scroll={false} scope="instructor/announcement-detail">
+      <PageTitle
+        title="Announcement"
+        onBack={goBack}
+        trailing={
+          announcement ? (
+            <Pressable
+              onPress={() => setConfirmDelete(true)}
+              hitSlop={HIT_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Delete announcement"
+              style={s.delete}
+            >
+              <Icon name="trash-outline" size="md" color={C.red} />
+            </Pressable>
+          ) : null
+        }
+      />
       <ListState
         loading={loading}
         error={error}
@@ -44,45 +68,15 @@ export default function InstructorAnnouncementDetailScreen() {
         emptyTitle="Announcement not found"
       >
         {announcement ? (
-          <View style={{ gap: SPACE.lg }}>
-            <Card>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm }}>
-                <Avatar name={announcement.authorName} userId={announcement.authorId} size={32} />
-                <Text style={[TYPE.bodyStrong, { flex: 1 }]} numberOfLines={1}>
-                  {announcement.authorName}
-                </Text>
-                <Badge label="Instructor" tone="primary" />
-              </View>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: SPACE.sm }}>
-                <Text style={TYPE.h2} numberOfLines={3}>
-                  {announcement.title}
-                </Text>
-                {announcement.pinned ? <Badge label="Pinned" tone="gold" /> : null}
-              </View>
-              <Text style={[TYPE.caption, { marginTop: 4 }]}>{timeAgo(announcement.postedAt)}</Text>
-              <Text style={[TYPE.body, { marginTop: SPACE.sm }]}>{announcement.body}</Text>
-            </Card>
-
-            <View style={{ gap: SPACE.md }}>
-              <SectionHeader title={`Comments (${announcement.comments.length})`} />
-              {announcement.comments.map((c) => (
-                <CommentRow
-              canDelete="any"
-                  key={c.id}
-                  comment={c}
-                  onDelete={() =>
-                    void deleteComment.run(c.id).then((r) => {
-                      if (!r.ok) toast.show(r.error.message, { tone: "red" });
-                    })
-                  }
-                />
-              ))}
-            </View>
-
-            <CommentComposer validate={validateCommentText} onSubmit={addComment.run} loading={addComment.loading} />
-
-            <ActionButton label="Delete announcement" icon="trash-outline" variant="danger" onPress={() => setConfirmDelete(true)} />
-          </View>
+          <AnnouncementThread
+            announcement={announcement}
+            postedLabel={timeAgo(announcement.postedAt)}
+            canDelete="any"
+            onDeleteComment={removeComment}
+            validate={validateCommentText}
+            onSubmit={addComment.run}
+            posting={addComment.loading}
+          />
         ) : null}
       </ListState>
 
@@ -98,3 +92,16 @@ export default function InstructorAnnouncementDetailScreen() {
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  delete: {
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

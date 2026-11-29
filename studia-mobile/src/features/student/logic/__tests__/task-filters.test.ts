@@ -16,11 +16,22 @@ const task = (id: string, hoursFromNow: number, over: Partial<Task> = {}): Task 
 });
 
 describe("task tabs", () => {
-  it("puts overdue items in Today AND Overdue (same rule on Home and To-do)", () => {
+  it("puts overdue items in Overdue only", () => {
     const late = task("late", -30);
     expect(matchesTab(late, "Overdue")).toBe(true);
-    expect(matchesTab(late, "Today")).toBe(true);
+    expect(matchesTab(late, "Today")).toBe(false);
     expect(matchesTab(late, "Upcoming")).toBe(false);
+  });
+
+  it("splits the current day at the due time", () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 5, 15, 12, 0));
+    const earlier = task("earlier", -1);
+    const later = task("later", 1);
+    expect(matchesTab(earlier, "Today")).toBe(false);
+    expect(matchesTab(earlier, "Overdue")).toBe(true);
+    expect(matchesTab(later, "Today")).toBe(true);
+    expect(matchesTab(later, "Overdue")).toBe(false);
+    jest.useRealTimers();
   });
 
   it("moves finished work to Done only", () => {

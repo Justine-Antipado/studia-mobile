@@ -22,6 +22,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FONT, RADIUS } from "@/shared/constants/tokens";
 import { C } from "@/shared/constants/studia-colors";
@@ -181,6 +182,8 @@ type DropdownProps = {
 
 const MENU_ROW_H = 44;
 const MENU_GAP = 4; // distance between the field and its menu
+const MENU_EDGE = 8; // breathing room between the menu and the screen edge
+const MENU_BORDER = 3;
 
 let hostNode: ComponentRef<typeof View> | null = null; // set by <DropdownHost />
 
@@ -332,13 +335,23 @@ export function Dropdown({
 /** Put this ONCE, as the LAST child of the screen's root View. It draws the open menu above everything. */
 export function DropdownHost() {
   const menu = useSyncExternalStore(subscribe, getMenu, getMenu);
+  const insets = useSafeAreaInsets();
 
-  const fullH = menu ? menu.options.length * MENU_ROW_H + 3 : 0; // + border
-  const left = menu ? menu.box.x : 0;
-  const top = menu ? menu.box.y + menu.box.h + MENU_GAP : 0; // always directly below its field
-  const maxH = menu
-    ? Math.min(fullH, Math.max(MENU_ROW_H * 2 + 3, menu.hostH - top - 12))
-    : fullH;
+  // Below the field when every option fits there. Otherwise use whichever side has more room, so a
+  // short list (Section A-E) is never cut off by the screen edge or the system navigation bar.
+  let left = 0;
+  let top = 0;
+  let maxH = 0;
+  if (menu) {
+    const fullH = menu.options.length * MENU_ROW_H + MENU_BORDER;
+    const belowTop = menu.box.y + menu.box.h + MENU_GAP;
+    const spaceBelow = menu.hostH - insets.bottom - MENU_EDGE - belowTop;
+    const spaceAbove = menu.box.y - MENU_GAP - insets.top - MENU_EDGE;
+    const above = fullH > spaceBelow && spaceAbove > spaceBelow;
+    left = menu.box.x;
+    maxH = Math.min(fullH, Math.max(MENU_ROW_H * 2 + MENU_BORDER, above ? spaceAbove : spaceBelow));
+    top = above ? menu.box.y - MENU_GAP - maxH : belowTop;
+  }
 
   return (
     <View
@@ -356,7 +369,8 @@ export function DropdownHost() {
           <ScrollView
             bounces={false}
             nestedScrollEnabled
-            showsVerticalScrollIndicator={false}
+            // Visible on purpose: a list that has to scroll must not look like it is complete.
+            persistentScrollbar
           >
             {menu.options.map((o) => (
               <Pressable

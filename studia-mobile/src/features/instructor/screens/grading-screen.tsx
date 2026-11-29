@@ -1,88 +1,128 @@
-// grading-screen.tsx — submissions waiting for review, oldest first, optionally filtered by quiz.
-import { useSafeRouter } from "@/shared/hooks/use-safe-router";
+// grading-screen.tsx — everything waiting for a grade (quiz attempts that need review AND turned-in
+// assignments with no grade yet), oldest first, filterable by class. Opened from Home.
+import type { Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { AppList, FilterPillSheet, ListRow, ListState, PageTitle, type FilterGroup } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
+import { TONES } from "@/shared/constants/studia-colors";
 import { SPACE } from "@/shared/constants/tokens";
-import { useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
+import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { plural, timeAgo } from "@/features/instructor/logic/format";
+import { usePendingAssignmentWork } from "@/features/instructor/hooks/use-assignment-submissions";
+import { useInstructorClasses } from "@/features/instructor/hooks/use-classes";
 import { useAllSubmissions } from "@/features/instructor/hooks/use-submissions";
-import type { Submission } from "@/features/instructor/types/instructor";
 
-const ALL_QUIZZES = "all";
-const DEFAULT_FILTERS = { quiz: ALL_QUIZZES };
+type ToGrade = {
+  id: string;
+  kind: "quiz" | "assignment";
+  classId: string;
+  classCode: string;
+  title: string;
+  studentName: string;
+  submittedAt: string;
+  open: Href;
+};
+
+const ALL_CLASSES = "all";
+const DEFAULT_FILTERS = { class: ALL_CLASSES };
 /** Stable empty list: the loading / error / empty states are drawn by ListState below the rows. */
-const NO_ROWS: Submission[] = [];
+const NO_ROWS: ToGrade[] = [];
 
 export default function GradingScreen() {
   const router = useSafeRouter();
-  const goBack = useSafeBack("/instructor/assessments");
-  const presetQuizId = useRouteId("quizId");
-  const { data, loading, error, refetch } = useAllSubmissions();
-  const [filter, setFilter] = useState<string | null>(presetQuizId);
+  const goBack = useSafeBack("/instructor/home");
+  const classes = useInstructorClasses();
+  const submissions = useAllSubmissions();
+  const assignments = usePendingAssignmentWork();
+  const [classId, setClassId] = useState(ALL_CLASSES);
 
-  const pending = useMemo(
-    () => (data ?? []).filter((x) => x.score === null).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)),
-    [data],
-  );
+  const loading = submissions.loading || assignments.loading;
+  const error = submissions.error ?? assignments.error;
+  const refetchSubmissions = submissions.refetch;
+  const refetchAssignments = assignments.refetch;
+  const refetch = useCallback(() => {
+    refetchSubmissions();
+    refetchAssignments();
+  }, [refetchSubmissions, refetchAssignments]);
 
-  const quizzes = useMemo(() => {
+  const pending = useMemo<ToGrade[]>(() => {
+    const quizzes = (submissions.data ?? [])
+      .filter((x) => x.score === null)
+      .map<ToGrade>((x) => ({
+        id: `quiz:${x.id}`,
+        kind: "quiz",
+        classId: x.classId,
+        classCode: x.classCode,
+        title: x.quizTitle,
+        studentName: x.studentName,
+        submittedAt: x.submittedAt,
+        open: { pathname: "/instructor/grade-submission", params: { id: x.id } },
+      }));
+    const work = (assignments.data ?? []).map<ToGrade>((x) => ({
+      id: `assignment:${x.assignmentId}:${x.studentId}`,
+      kind: "assignment",
+      classId: x.classId,
+      classCode: x.classCode,
+      title: x.assignmentTitle,
+      studentName: x.studentName,
+      submittedAt: x.submittedAt,
+      open: { pathname: "/instructor/grade-assignment", params: { classId: x.classId, assignmentId: x.assignmentId, studentId: x.studentId } },
+    }));
+    return [...quizzes, ...work].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  }, [submissions.data, assignments.data]);
+
+  // Every class is offered, even one with nothing waiting. A class that has pending work but is not
+  // in the list (archived) is added so its rows can still be singled out.
+  const classOptions = useMemo(() => {
     const map = new Map<string, string>();
-    pending.forEach((x) => map.set(x.quizId, `${x.classCode} · ${x.quizTitle}`));
-    return Array.from(map, ([id, label]) => ({ id, label }));
-  }, [pending]);
+    (classes.data ?? []).forEach((c) => map.set(c.id, `${c.code} · ${c.section}`));
+    pending.forEach((x) => {
+      if (!map.has(x.classId)) map.set(x.classId, x.classCode);
+    });
+    return Array.from(map, ([value, label]) => ({ value, label }));
+  }, [classes.data, pending]);
 
-  // If the filtered quiz has nothing left to grade, fall back to "All".
-  const active = quizzes.some((q) => q.id === filter) ? filter : null;
+  const active = classOptions.some((c) => c.value === classId) ? classId : ALL_CLASSES;
   const visible = useMemo(
-    () => (active ? pending.filter((x) => x.quizId === active) : pending),
+    () => (active === ALL_CLASSES ? pending : pending.filter((x) => x.classId === active)),
     [pending, active],
   );
 
   const filterGroups = useMemo<FilterGroup[]>(
-    () => [
-      {
-        key: "quiz",
-        title: "Quiz",
-        options: [{ value: ALL_QUIZZES, label: "All quizzes" }, ...quizzes.map((q) => ({ value: q.id, label: q.label }))],
-      },
-    ],
-    [quizzes],
-  );
-
-  const openSubmission = useCallback(
-    (id: string) => router.push({ pathname: "/instructor/grade-submission", params: { id } }),
-    [router],
+    () => [{ key: "class", title: "Class", options: [{ value: ALL_CLASSES, label: "All classes" }, ...classOptions] }],
+    [classOptions],
   );
 
   const renderRow = useCallback(
-    (x: Submission) => (
+    (x: ToGrade) => (
       <ListRow
-        icon="document-text-outline"
-        eyebrow={`${x.classCode} · ${x.quizTitle}`}
+        icon={x.kind === "quiz" ? "help-circle-outline" : "document-text-outline"}
+        iconBg={TONES.orange.bg}
+        iconColor={TONES.orange.fg}
+        eyebrow={`${x.classCode} · ${x.title}`}
         title={x.studentName}
-        subtitle={`Submitted ${timeAgo(x.submittedAt)}`}
-        onPress={() => openSubmission(x.id)}
+        subtitle={`${x.kind === "quiz" ? "Quiz" : "Assignment"} · Submitted ${timeAgo(x.submittedAt)}`}
+        onPress={() => router.push(x.open)}
       />
     ),
-    [openSubmission],
+    [router],
   );
 
   // The page chrome rides inside the list so the list itself starts at the top of the content
   // area: pull-to-refresh then comes from directly under the header, exactly like Home.
   const chrome = (
     <View style={s.chrome}>
-      <PageTitle title="Needs Grading" subtitle={`${plural(pending.length, "submission")} waiting, oldest first`} onBack={goBack} />
+      <PageTitle title="Needs Grading" subtitle={`${plural(visible.length, "submission")} waiting, oldest first`} onBack={goBack} />
 
-      {quizzes.length > 1 ? (
+      {classOptions.length > 1 ? (
         <FilterPillSheet
           groups={filterGroups}
-          value={{ quiz: active ?? ALL_QUIZZES }}
+          value={{ class: active }}
           defaults={DEFAULT_FILTERS}
-          onApply={(next) => setFilter(next.quiz === ALL_QUIZZES ? null : next.quiz)}
+          onApply={(next) => setClassId(next.class)}
         />
       ) : null}
     </View>
@@ -102,7 +142,15 @@ export default function GradingScreen() {
         renderRow={renderRow}
         header={chrome}
         footer={
-          <ListState loading={loading} error={error} onRetry={refetch} empty={!loading && pending.length === 0} emptyIcon="checkmark-done-outline" emptyTitle="All caught up" emptyMessage="Every submission has been graded.">
+          <ListState
+            loading={loading}
+            error={error}
+            onRetry={refetch}
+            empty={!loading && visible.length === 0}
+            emptyIcon="checkmark-done-outline"
+            emptyTitle="All caught up"
+            emptyMessage={active === ALL_CLASSES ? "Every submission has been graded." : "Nothing to grade in this class."}
+          >
             {null}
           </ListState>
         }

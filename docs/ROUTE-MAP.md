@@ -111,14 +111,13 @@ Notes
 
 ## Instructor — `/instructor/*`
 
-Tabs: **home · classes · assessments · ai**. Account (avatar) and Alerts (bell) live in the header,
+Tabs: **home · classes · ai**. Account (avatar) and Alerts (bell) live in the header,
 not the tab bar.
 
 ```
 (tabs)
   home (analytics overview)                   tab
   classes                                     tab
-  assessments                                 tab   segments: Quizzes · To Grade
   ai                                          tab
 
 Stack sub pages                                     back fallback
@@ -140,11 +139,11 @@ Stack sub pages                                     back fallback
   assignment-detail?classId&id&tab                  → /instructor/class-detail  (tabs: Instructions · Student Work with Turned in / Assigned / Graded; ⋮ = Edit / Delete)
   grade-assignment?classId&assignmentId&studentId   → /instructor/assignment-detail
   student-detail?classId&studentId                  → /instructor/class-detail  (progress, remove student)
-  create-quiz                         (modal)       → /instructor/assessments   (MC · Identification · Essay, schedule & rules, confirm-discard)
+  create-quiz?classId                 (modal)       → /instructor/class-detail  (MC · Identification · Essay, schedule & rules, confirm-discard)
   edit-quiz?id                        (modal)       → /instructor/quiz-detail   (same form; questions locked once students have submitted)
-  ai-quiz                             (modal)       → /instructor/assessments   (MC only; count, difficulty, Bloom)
-  quiz-detail?id&tab                                → /instructor/assessments   (tabs: Instructions · Student Work; ⋮ = Edit / Delete)
-  grading?quizId                                    → /instructor/assessments
+  ai-quiz?classId                     (modal)       → /instructor/class-detail  (MC only; topic, class, count)
+  quiz-detail?id&tab                                → /instructor/class-detail  (tabs: Instructions · Student Work; ⋮ = Edit / Delete)
+  grading                                           → /instructor/home          (all quizzes + assignments waiting for a grade, filter by class)
   grade-submission?id                               → /instructor/grading
 ```
 

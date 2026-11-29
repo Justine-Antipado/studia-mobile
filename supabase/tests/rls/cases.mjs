@@ -268,6 +268,23 @@ export function buildCases() {
   upd("platform_announcements", "client write", "update public.platform_announcements set title = 'x'", NONE);
   del("platform_announcements", "client write", "delete from public.platform_announcements", NONE);
 
+  // ------------------------------------------------------------ live-update signals (migration 048)
+  sel("data_signals", "own rows only", "select 1 from public.data_signals where user_id <> '{me}'", "0 0 0 0 0 D");
+  ins("data_signals", "client write", "insert into public.data_signals (user_id, scope) values ('{me}','x')", NONE);
+  upd("data_signals", "client write", "update public.data_signals set version = 0", NONE);
+  del("data_signals", "client write", "delete from public.data_signals", NONE);
+  // a change reaches the people who can see it (enrolled student, owner, admin) and nobody else
+  const fresh = "delete from public.data_signals; update public.announcements set title = 'new' where id = 'an1'";
+  sel("data_signals", "class change reaches its audience", "select 1 from public.data_signals where scope = 'announcements'", "1 0 1 0 1 D", fresh);
+  // re-opening a lesson must not signal (the refresh would record another view, forever)
+  const reopen =
+    "insert into public.material_views (material_id, student_id, completed_at) values ('m1','{S1}', now()) on conflict do nothing;" +
+    "delete from public.data_signals; update public.material_views set last_seen_at = now() + interval '1 second' where material_id = 'm1'";
+  sel("data_signals", "re-viewing a lesson is silent", "select 1 from public.data_signals where scope = 'progress'", "0 0 0 0 0 D", reopen);
+  // a hard-deleted class still tells its members
+  sel("data_signals", "class delete signals members", "select 1 from public.data_signals where scope = 'classes'", "1 0 1 0 1 D",
+    "delete from public.data_signals; delete from public.classes where id = 'c1'");
+
   // ------------------------------------------------------------ AI, settings, audit
   sel("ai_requests", "own rows", "select id from public.ai_requests", "1 0 1 0 0 D");
   ins("ai_requests", "client write", "insert into public.ai_requests (user_id, feature) values ('{me}','chat')", NONE);
@@ -316,6 +333,31 @@ export function buildCases() {
   ]) solo("SX", t, "select", "inactive student", q, 0);
   solo("SX", "announcement_comments", "insert", "inactive student comments", "insert into public.announcement_comments (announcement_id, author_id, body) values ('an1','{me}','hi')", 0);
   solo("SX", "rpc", "rpc", "inactive student joins a class", "select public.join_class('AAAAAA')", "D");
+
+  // ------------------------------------------------------------ quiz open time and Start gate (049)
+  const NOT_YET = "update public.quizzes set opens_at = now() + interval '1 day' where id = 'q1'";
+  const NO_ATTEMPT = "delete from public.quiz_attempts where id = 'att1'";
+  solo("S", "quizzes", "select", "a not-yet-open quiz is still listed", "select id from public.quizzes", 1, NOT_YET);
+  solo("S", "quiz_questions", "select", "hidden before Start", "select id from public.quiz_questions", 0, NO_ATTEMPT);
+  solo("S", "quiz_options", "select", "hidden before Start", "select id from public.quiz_options", 0, NO_ATTEMPT);
+  solo("I", "quiz_questions", "select", "owner needs no attempt", "select id from public.quiz_questions", 3, NO_ATTEMPT);
+  solo("S", "rpc", "rpc", "start an open quiz", "select public.start_quiz('q1')", 1, NO_ATTEMPT);
+  solo("S", "rpc", "rpc", "start before it opens", "select public.start_quiz('q1')", "E", `${NO_ATTEMPT}; ${NOT_YET}`);
+  solo("S", "rpc", "rpc", "submit before it opens", "select public.submit_quiz('q1', '[]'::jsonb)", "E", `${NO_ATTEMPT}; ${NOT_YET}`);
+  solo("S", "rpc", "rpc", "question count before Start", "select * from public.quiz_question_counts('c1') where question_count = 2", 1, NO_ATTEMPT);
+  solo("SO", "rpc", "rpc", "question count of another class", "select * from public.quiz_question_counts('c1')", 0);
+  solo("N", "rpc", "rpc", "anon question count", "select * from public.quiz_question_counts('c1')", "D");
+
+  // ------------------------------------------------------------ post a quiz to several classes (049)
+  const C1B = "insert into public.classes (id, subject_code, title, instructor_id, course, year_level, section, join_code) values ('c1b','IT101','Intro','a0000000-0000-0000-0000-000000000011','BSIT','1','B','CCCCCC')";
+  const quiz = (cid, extra = "") => `{"class_id":"${cid}","title":"Multi","status":"draft"${extra}}`;
+  const post = (...q) => `select public.save_quiz_to_classes('[${q.join(",")}]'::jsonb)`;
+  solo("I", "rpc", "rpc", "post to two own classes", post(quiz("c1"), quiz("c1b")), 1, C1B);
+  solo("I", "rpc", "rpc", "one class is not mine", post(quiz("c1"), quiz("c2")), "D");
+  solo("S", "rpc", "rpc", "student posts a quiz", post(quiz("c1")), "D");
+  solo("N", "rpc", "rpc", "anon posts a quiz", post(quiz("c1")), "D");
+  solo("I", "rpc", "rpc", "same class twice", post(quiz("c1"), quiz("c1")), "E");
+  solo("I", "rpc", "rpc", "opens after it is due", post(quiz("c1", `,"opens_at":"2030-01-02T00:00:00Z","due_at":"2030-01-01T00:00:00Z"`)), "E");
 
   return cases;
 }

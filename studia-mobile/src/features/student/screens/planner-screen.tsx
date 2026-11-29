@@ -34,7 +34,7 @@ const PRIORITY_CARD_TONE: Record<PlannerPriority, "red" | "blue" | "green"> = {
 
 function matchesTab(block: PlannerBlock, tab: PlannerTab, today: string): boolean {
   const dayIso = block.dayIso;
-  // Same rule as To-do: due today, or overdue and not done yet.
+  // Planner has no Overdue tab, so unfinished past work stays under Today (To-do splits the two).
   if (tab === "Today") return dayIso === today || (dayIso < today && !block.done);
   if (tab === "Weekly") {
     const monday = mondayOf(today);

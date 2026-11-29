@@ -23,6 +23,7 @@ type Row = {
   class_id: string;
   title: string;
   time_limit_min: number | null;
+  opens_at: string | null;
   due_at: string | null;
   allow_late: boolean;
   closes_at: string | null;
@@ -41,7 +42,7 @@ type AttemptRow = {
 };
 
 const SELECT =
-  "id, class_id, title, time_limit_min, due_at, allow_late, closes_at, questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
+  "id, class_id, title, time_limit_min, opens_at, due_at, allow_late, closes_at, questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
 // G2: `feedback` was missing here, which is why the instructor's note never reached the student.
 // The column and the RLS policy on quiz_attempts already allowed it — only the select left it out.
 const ATTEMPT = "id, quiz_id, started_at, submitted_at, score, max_score, graded_at, feedback, answers:quiz_answers(question_id, response_index, response_text)";
@@ -91,19 +92,30 @@ async function load(classId: string, id: string | null): Promise<Quiz[]> {
   if (id) qy = qy.eq("id", id);
   const rows = must(await qy) as Row[];
   if (rows.length === 0) return [];
-  const attempts = must(
-    await db().from("quiz_attempts").select(ATTEMPT).eq("student_id", me).not("submitted_at", "is", null).in("quiz_id", rows.map((r) => r.id)),
-  ) as AttemptRow[];
-  const byQuiz = new Map(attempts.map((a) => [a.quiz_id, a]));
+  const [attemptRes, countRes] = await Promise.all([
+    db().from("quiz_attempts").select(ATTEMPT).eq("student_id", me).in("quiz_id", rows.map((r) => r.id)),
+    db().rpc("quiz_question_counts", { p_class_id: classId }),
+  ]);
+  const attempts = must(attemptRes) as AttemptRow[];
+  const submitted = new Map(attempts.filter((a) => a.submitted_at !== null).map((a) => [a.quiz_id, a]));
+  const open = new Set(attempts.filter((a) => a.submitted_at === null).map((a) => a.quiz_id));
+  const counts = new Map(
+    (must(countRes) as { quiz_id: string; question_count: number; total_points: number }[]).map((c) => [c.quiz_id, c]),
+  );
   return rows.map((q) => ({
     id: q.id,
     classId: q.class_id,
     title: q.title,
     timeLimitMin: q.time_limit_min,
+    opensAt: q.opens_at,
+    notYetOpen: q.opens_at !== null && Date.now() < new Date(q.opens_at).getTime(),
     dueAt: q.due_at,
     closed: isClosed(q),
     allowLate: q.allow_late,
-    attempt: toAttempt(byQuiz.get(q.id)),
+    attempt: toAttempt(submitted.get(q.id)),
+    inProgress: open.has(q.id),
+    questionCount: counts.get(q.id)?.question_count ?? q.questions.length,
+    totalPoints: counts.get(q.id)?.total_points ?? 0,
     questions: [...q.questions].sort((a, b) => a.position - b.position).map(toQuestion),
   }));
 }
@@ -119,7 +131,10 @@ export class RemoteQuizRepository implements QuizRepository {
 
   startAttempt(quizId: string): Promise<Result<QuizStart>> {
     return guard(async () => {
-      const row = must(await db().rpc("start_quiz", { p_quiz_id: quizId })) as {
+      const res = await db().rpc("start_quiz", { p_quiz_id: quizId });
+      // The server's "not open yet" / "closed" refusal, which the generic mapping would blur.
+      if (res.error?.code === "23514") throw appError("validation", "This quiz is not open right now.", false);
+      const row = must(res) as {
         attemptId: string;
         secondsLeft: number | null;
       };

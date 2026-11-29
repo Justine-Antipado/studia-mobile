@@ -610,6 +610,35 @@ export type Database = {
           },
         ]
       }
+      data_signals: {
+        Row: {
+          changed_at: string
+          scope: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          changed_at?: string
+          scope: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          changed_at?: string
+          scope?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_signals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       files: {
         Row: {
           bucket: string
@@ -1463,6 +1492,7 @@ export type Database = {
           due_at: string | null
           id: string
           max_attempts: number
+          opens_at: string | null
           published_at: string | null
           source: Database["public"]["Enums"]["quiz_source"]
           source_material_id: string | null
@@ -1480,6 +1510,7 @@ export type Database = {
           due_at?: string | null
           id?: string
           max_attempts?: number
+          opens_at?: string | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["quiz_source"]
           source_material_id?: string | null
@@ -1497,6 +1528,7 @@ export type Database = {
           due_at?: string | null
           id?: string
           max_attempts?: number
+          opens_at?: string | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["quiz_source"]
           source_material_id?: string | null
@@ -1851,6 +1883,14 @@ export type Database = {
         }
         Returns: Json
       }
+      quiz_question_counts: {
+        Args: { p_class_id: string }
+        Returns: {
+          question_count: number
+          quiz_id: string
+          total_points: number
+        }[]
+      }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
@@ -1883,6 +1923,7 @@ export type Database = {
         Args: { p_quiz: Json; p_replace_questions?: boolean }
         Returns: string
       }
+      save_quiz_to_classes: { Args: { p_quizzes: Json }; Returns: Json }
       set_material_transcript: {
         Args: { p_material_id: string; p_text: string }
         Returns: undefined

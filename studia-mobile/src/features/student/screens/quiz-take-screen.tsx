@@ -1,55 +1,99 @@
-// quiz-take-screen.tsx — modal: timer, progress, then instant rationale on the result screen.
+// quiz-take-screen.tsx — modal: a Start screen first, then timer, progress and the questions; instant
+// rationale on the result screen. Before the opening time it only says when the quiz opens.
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { ActionButton, ConfirmDialog, EmptyState, ListState, PageTitle, ProgressBar, useToast } from "@/shared/components/ui";
+import { ActionButton, Card, ConfirmDialog, EmptyState, ListState, PageTitle, ProgressBar, formatDateTime, useToast } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
 import { useRouteIds } from "@/core/logic/route-params";
 import { useForceBack, useSafeBack } from "@/shared/hooks/use-safe-back";
 import { QuizQuestionCard } from "@/features/student/components/quiz-question-card";
-import { quizRepository } from "@/features/student/data/quizzes-repository";
-import { useQuiz, useSubmitQuizAttempt } from "@/features/student/hooks/use-quizzes";
-import type { QuizAnswer } from "@/features/student/types/student";
+import { useQuiz, useStartQuizAttempt, useSubmitQuizAttempt } from "@/features/student/hooks/use-quizzes";
+import type { Quiz, QuizAnswer } from "@/features/student/types/student";
 
 // The countdown is the server's, not this device's. `start_quiz` (migration 033) stamps started_at
 // from the database clock and returns the seconds left, so reopening the screen -- or the whole app --
-// resumes the same clock, and submit_quiz measures the limit against the same row. The old
-// module-level Map handed out a fresh full timer after a restart, and nothing checked it on submit.
+// resumes the same clock, and submit_quiz measures the limit against the same row. It is called only
+// when the student taps Start, and the questions are not readable before that (migration 049).
+
+/** Longest delay setTimeout accepts. */
+const MAX_DELAY = 2_147_483_647;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function StartCard({ quiz, loading, onStart }: { quiz: Quiz; loading: boolean; onStart: () => void }) {
+  return (
+    <View style={{ gap: SPACE.lg }}>
+      <Card>
+        <View style={{ gap: SPACE.xs }}>
+          <Text style={TYPE.h3}>{quiz.inProgress ? "You already started this quiz" : "Ready when you are"}</Text>
+          <Text style={TYPE.body}>
+            {plural(quiz.questionCount, "question")}
+            {quiz.totalPoints ? ` · ${plural(quiz.totalPoints, "point")}` : ""}
+          </Text>
+          <Text style={TYPE.body}>{quiz.timeLimitMin ? `Time limit: ${plural(quiz.timeLimitMin, "minute")}` : "No time limit"}</Text>
+          {quiz.dueAt ? <Text style={TYPE.body}>{`Due ${formatDateTime(new Date(quiz.dueAt))}`}</Text> : null}
+          <Text style={[TYPE.muted, { marginTop: SPACE.sm }]}>
+            {quiz.inProgress
+              ? quiz.timeLimitMin
+                ? "The timer has kept running since you started."
+                : "Pick up where you left off. Answers that were not submitted are not saved."
+              : quiz.timeLimitMin
+                ? "The timer starts when you tap Start and keeps running even if you leave."
+                : "The questions appear when you tap Start."}
+          </Text>
+        </View>
+      </Card>
+      <ActionButton label={quiz.inProgress ? "Resume quiz" : "Start quiz"} icon="play" loading={loading} onPress={onStart} />
+    </View>
+  );
+}
 
 export default function StudentQuizTake() {
   const { classId, quizId } = useRouteIds("classId", "quizId");
   const router = useRouter();
   const toast = useToast();
-  const { data: quiz, loading, error, refetch } = useQuiz(classId, quizId);
+  const { data: latest, loading, error, refetch } = useQuiz(classId, quizId);
+  const startAttempt = useStartQuizAttempt(classId ?? "");
   const submitAttempt = useSubmitQuizAttempt(classId ?? "", quizId ?? "");
 
+  // Live updates refetch the quiz while it is open. From the first answer on, the paper stops
+  // changing under the student (an edit or a passing deadline would swap or hide the questions).
+  const [frozen, setFrozen] = useState<typeof latest>(undefined);
+  const quiz = frozen && frozen.id === quizId ? frozen : latest;
+
   const [answers, setAnswers] = useState<Record<string, string | number | null>>({});
+  /** Set by Start: which quiz was started on this visit. */
+  const [startedId, setStartedId] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
 
-  // Open (or resume) the attempt on the server once per quiz, and take the countdown from its answer.
-  // A ref, not state: it only guards the call, and nothing renders from it.
-  const startedFor = useRef<string | null>(null);
+  const started = !!quiz && startedId === quiz.id;
+  const ready = started && quiz.questions.length > 0;
+
+  const start = async () => {
+    if (!quiz) return;
+    const res = await startAttempt.run(quiz.id);
+    if (res.ok) {
+      setSecondsLeft(res.value.secondsLeft);
+      setStartedId(quiz.id);
+    } else {
+      // No attempts left, not open, closed, or offline.
+      toast.show(res.error.message, { tone: "red" });
+      refetch();
+    }
+  };
+
+  // Waiting on the "not open yet" message: reload once the opening time arrives.
+  const opensAt = latest?.notYetOpen ? latest.opensAt : null;
   useEffect(() => {
-    if (!quiz || quiz.closed || quiz.id === startedFor.current) return;
-    startedFor.current = quiz.id;
-    let cancelled = false;
-    void quizRepository.startAttempt(quiz.id).then((res) => {
-      if (cancelled) return;
-      if (res.ok) setSecondsLeft(res.value.secondsLeft);
-      // Could not open the attempt (no attempts left, quiz closed, offline): say so and leave, rather
-      // than let the student answer into something the server will refuse.
-      else {
-        toast.show(res.error.message, { tone: "red" });
-        router.back();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [quiz, toast, router]);
+    if (!opensAt) return;
+    const wait = Math.max(new Date(opensAt).getTime() - Date.now(), 0) + 1000;
+    const timer = setTimeout(refetch, Math.min(wait, MAX_DELAY));
+    return () => clearTimeout(timer);
+  }, [opensAt, refetch]);
 
   const answeredCount = Object.values(answers).filter((v) => v !== null && v !== "").length;
 
@@ -70,23 +114,75 @@ export default function StudentQuizTake() {
   useEffect(() => {
     if (secondsLeft === null) return;
     if (secondsLeft <= 0) {
-      void submit();
+      // Time ran out while away: wait for the questions, so the submit lists every one of them.
+      if (ready) void submit();
       return;
     }
     const timer = setTimeout(() => setSecondsLeft((s) => (s ?? 1) - 1), 1000);
     return () => clearTimeout(timer);
-  }, [secondsLeft, submit]);
+  }, [secondsLeft, ready, submit]);
 
-  const dirty = answeredCount > 0 && !quiz?.attempt;
+  const dirty = answeredCount > 0 && !latest?.attempt;
   const fallback = classId ? { pathname: "/student/course-detail" as const, params: { id: classId } } : "/student/courses";
   const goBack = useSafeBack(fallback, { blocked: dirty, onBlocked: () => setConfirmExit(true) });
   const forceBack = useForceBack(fallback);
 
   useEffect(() => {
-    if (quiz?.attempt) {
-      router.replace({ pathname: "/student/quiz-result", params: { classId, quizId, attemptId: quiz.attempt.id } });
+    if (latest?.attempt) {
+      router.replace({ pathname: "/student/quiz-result", params: { classId, quizId, attemptId: latest.attempt.id } });
     }
-  }, [quiz?.attempt, router, classId, quizId]);
+  }, [latest?.attempt, router, classId, quizId]);
+
+  const body = () => {
+    if (!quiz) return null;
+    if (quiz.closed && !quiz.attempt) {
+      return (
+        <EmptyState
+          icon="lock-closed-outline"
+          title="This quiz is closed"
+          message="The deadline has passed and it no longer accepts submissions. Ask your instructor if you need more time."
+        />
+      );
+    }
+    if (quiz.notYetOpen && !quiz.inProgress && !started && quiz.opensAt) {
+      return (
+        <EmptyState
+          icon="time-outline"
+          title="This quiz is not open yet"
+          message={`It opens on ${formatDateTime(new Date(quiz.opensAt))}. Come back then to start.`}
+        />
+      );
+    }
+    if (!started) return <StartCard quiz={quiz} loading={startAttempt.loading} onStart={start} />;
+    if (!ready) {
+      return (
+        <View style={{ gap: SPACE.lg }}>
+          <Text style={[TYPE.muted, { textAlign: "center" }]}>Loading the questions…</Text>
+          <ActionButton label="Try again" variant="secondary" onPress={refetch} />
+        </View>
+      );
+    }
+    return (
+      <View style={{ gap: SPACE.lg }}>
+        <ProgressBar value={answeredCount / quiz.questions.length} label={`${answeredCount}/${quiz.questions.length} answered`} />
+        {quiz.questions.map((q, i) => (
+          <QuizQuestionCard
+            key={q.id}
+            index={i}
+            question={q}
+            value={answers[q.id] ?? null}
+            onChange={(response) => {
+              setFrozen(quiz);
+              setAnswers((a) => ({ ...a, [q.id]: response }));
+            }}
+            mode="take"
+          />
+        ))}
+        <ActionButton label="Submit quiz" icon="checkmark-done-outline" loading={submitAttempt.loading} onPress={submit} />
+        <Text style={[TYPE.caption, { textAlign: "center" }]}>Submitting locks your answers — review before you tap Submit.</Text>
+      </View>
+    );
+  };
 
   return (
     <Screen role="student" scope="student/quiz-take">
@@ -96,35 +192,17 @@ export default function StudentQuizTake() {
         onBack={goBack}
       />
       <ListState loading={loading} error={error} empty={!loading && !quiz} onRetry={refetch} emptyIcon="help-circle-outline" emptyTitle="Quiz not found">
-        {quiz && quiz.closed && !quiz.attempt ? (
-          <EmptyState
-            icon="lock-closed-outline"
-            title="This quiz is closed"
-            message="The deadline has passed and it no longer accepts submissions. Ask your instructor if you need more time."
-          />
-        ) : quiz ? (
-          <View style={{ gap: SPACE.lg }}>
-            <ProgressBar value={answeredCount / Math.max(quiz.questions.length, 1)} label={`${answeredCount}/${quiz.questions.length} answered`} />
-            {quiz.questions.map((q, i) => (
-              <QuizQuestionCard
-                key={q.id}
-                index={i}
-                question={q}
-                value={answers[q.id] ?? null}
-                onChange={(response) => setAnswers((a) => ({ ...a, [q.id]: response }))}
-                mode="take"
-              />
-            ))}
-            <ActionButton label="Submit quiz" icon="checkmark-done-outline" loading={submitAttempt.loading} onPress={submit} />
-            <Text style={[TYPE.caption, { textAlign: "center" }]}>Submitting locks your answers — review before you tap Submit.</Text>
-          </View>
-        ) : null}
+        {body()}
       </ListState>
 
       <ConfirmDialog
         visible={confirmExit}
         title="Leave this quiz?"
-        message="Your answers will not be submitted and this attempt will be lost."
+        message={
+          quiz?.timeLimitMin
+            ? "Your answers will not be saved, and the timer keeps running. You can resume while there is time left."
+            : "Your answers will not be saved. You can come back and finish before the deadline."
+        }
         confirmLabel="Leave"
         onConfirm={() => {
           setConfirmExit(false);

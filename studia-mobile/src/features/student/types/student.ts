@@ -110,11 +110,21 @@ export type Quiz = {
   classId: string;
   title: string;
   timeLimitMin: number | null;
+  /** No attempt can start before this; null = open since it was published. */
+  opensAt: string | null;
+  /** `opensAt` had not arrived when this was loaded. The server refuses the start either way. */
+  notYetOpen: boolean;
   dueAt: string | null;
   /** Server verdict for right now: after the deadline (and any late window) nothing can be submitted. */
   closed: boolean;
   allowLate: boolean;
+  /** The submitted attempt, if any. */
   attempt: QuizAttempt | null;
+  /** Started but not submitted: its clock is already running. */
+  inProgress: boolean;
+  questionCount: number;
+  totalPoints: number;
+  /** Empty until the student has started: the database does not hand the questions out before that. */
   questions: QuizQuestion[];
 };
 

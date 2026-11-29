@@ -10,12 +10,11 @@ import { SPACE } from "@/shared/constants/tokens";
 import { displayName, tagLabel, useRoleUser } from "@/core/data/storage/session-store";
 import { ClassCard } from "@/features/student/components/class-card";
 import { TaskRow } from "@/features/student/components/task-row";
-import { dueLabel, greeting, isOverdue } from "@/features/student/logic/format";
+import { dueLabel, greeting } from "@/features/student/logic/format";
+import { matchesTab, type TaskTab } from "@/features/student/logic/task-filters";
 import { useClasses } from "@/features/student/hooks/use-classes";
 import { useTasks } from "@/features/student/hooks/use-tasks";
 import type { Task } from "@/features/student/types/student";
-
-const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 export default function StudentHome() {
   const router = useSafeRouter();
@@ -25,16 +24,17 @@ export default function StudentHome() {
 
   // Derived once per data change: Home re-renders on every cache notification, and these
   // feed memoized rows, so recomputing them would re-render every row for nothing.
-  const { todayTasks, upcoming, todayCount, upcomingCount } = useMemo(() => {
-    const pending = (tasks.data ?? []).filter((t) => !t.done);
-    const today = pending.filter((t) => !!t.dueAt && (isToday(t.dueAt) || isOverdue(t.dueAt)));
-    const todayIds = new Set(today.map((t) => t.id));
-    const rest = pending.filter((t) => !todayIds.has(t.id));
+  // The buckets are the To-do filters themselves, so a card's number always matches the list it opens.
+  const { todayTasks, upcoming, todayCount, upcomingCount, overdueCount } = useMemo(() => {
+    const all = tasks.data ?? [];
+    const today = all.filter((t) => matchesTab(t, "Today"));
+    const rest = all.filter((t) => matchesTab(t, "Upcoming"));
     return {
       todayTasks: today.slice(0, 3),
       upcoming: rest.slice(0, 3),
       todayCount: today.length,
       upcomingCount: rest.length,
+      overdueCount: all.filter((t) => matchesTab(t, "Overdue")).length,
     };
   }, [tasks.data]);
 
@@ -47,11 +47,17 @@ export default function StudentHome() {
     [classes.data],
   );
 
-  const go = useCallback((path: "courses" | "todo" | "planner" | "ai") =>
+  const go = useCallback((path: "courses" | "planner" | "ai") =>
     router.push(`/student/${path}`), [router]);
+  // Always sends the filter, so "View All" never inherits the one left over from a stat card.
+  const goTodo = useCallback((tab: TaskTab) =>
+    router.push({ pathname: "/student/todo", params: { tab } }), [router]);
 
   const openCourses = useCallback(() => go("courses"), [go]);
-  const openTodo = useCallback(() => go("todo"), [go]);
+  const openTodo = useCallback(() => goTodo("All"), [goTodo]);
+  const openDueToday = useCallback(() => goTodo("Today"), [goTodo]);
+  const openUpcoming = useCallback(() => goTodo("Upcoming"), [goTodo]);
+  const openOverdue = useCallback(() => goTodo("Overdue"), [goTodo]);
   const openPlanner = useCallback(() => go("planner"), [go]);
   const openAi = useCallback(() => go("ai"), [go]);
 
@@ -89,15 +95,21 @@ export default function StudentHome() {
         </Reveal>
 
         <Reveal index={1}>
-          <View style={s.statRow}>
-            <StatCard label="Courses" value={classes.data?.length ?? 0} onPress={openCourses} />
-            <StatCard
-              label="Due Today"
-              value={todayCount}
-              tone={todayCount > 0 ? "orange" : "green"}
-              onPress={openTodo}
-            />
-            <StatCard label="Upcoming" value={upcomingCount} tone="blue" onPress={openTodo} />
+          {/* Two explicit rows: four cards do not fit one row, and wrapping would leave 3 + 1. */}
+          <View style={s.stats}>
+            <View style={s.statRow}>
+              <StatCard label="Courses" value={classes.data?.length ?? 0} onPress={openCourses} />
+              <StatCard
+                label="Due Today"
+                value={todayCount}
+                tone={todayCount > 0 ? "orange" : "green"}
+                onPress={openDueToday}
+              />
+            </View>
+            <View style={s.statRow}>
+              <StatCard label="Upcoming" value={upcomingCount} tone="blue" onPress={openUpcoming} />
+              <StatCard label="Overdue" value={overdueCount} tone="red" onPress={openOverdue} />
+            </View>
           </View>
         </Reveal>
 
@@ -118,13 +130,14 @@ export default function StudentHome() {
             <SectionHeader title="Today's tasks" action="View All" onAction={openTodo} />
             <ListState loading={tasks.loading} error={tasks.error} onRetry={tasks.refetch}>
               {todayTasks.length === 0 ? (
+                // Overdue work is not "today's", but the student is not caught up while it exists.
                 <ListRow
-                  icon="checkmark-circle-outline"
-                  iconBg={TONES.green.bg}
-                  iconColor={TONES.green.fg}
-                  title="All caught up"
-                  subtitle="Nothing is due today."
-                  onPress={openTodo}
+                  icon={overdueCount > 0 ? "alert-circle-outline" : "checkmark-circle-outline"}
+                  iconBg={overdueCount > 0 ? TONES.red.bg : TONES.green.bg}
+                  iconColor={overdueCount > 0 ? TONES.red.fg : TONES.green.fg}
+                  title={overdueCount > 0 ? "Nothing due today" : "All caught up"}
+                  subtitle={overdueCount > 0 ? `You have ${overdueCount} overdue.` : "Nothing is due today."}
+                  onPress={overdueCount > 0 ? openOverdue : openTodo}
                 />
               ) : (
                 todayTasks.map((task) => (
@@ -176,6 +189,7 @@ export default function StudentHome() {
 const s = StyleSheet.create({
   actions: { flexDirection: "row", gap: SPACE.xs },
   actionsCard: { gap: SPACE.md },
+  stats: { gap: SPACE.md },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.md },
   page: { gap: SPACE.xl },
   block: { gap: SPACE.md },

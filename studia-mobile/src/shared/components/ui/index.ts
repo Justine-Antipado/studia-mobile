@@ -4,7 +4,8 @@
 export { ActionButton, type ActionButtonProps } from "@/shared/components/ui/action-button";
 export { AiTag } from "@/shared/components/ui/ai-tag";
 export { HeroCard } from "@/shared/components/ui/hero-card";
-export { AppButton } from "@/shared/components/ui/app-button";
+export { AnnouncementThread } from "@/shared/components/ui/announcement-thread";
+export { AppButton }from "@/shared/components/ui/app-button";
 export { AppList } from "@/shared/components/ui/app-list";
 export { AttachmentRow } from "@/shared/components/ui/attachment-row";
 export { AppHeader } from "@/shared/components/ui/app-header";

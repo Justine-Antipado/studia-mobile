@@ -20,6 +20,8 @@ export function PeopleTab({ classId, onLeft }: { classId: string; onLeft: () => 
 
   return (
     <View style={{ gap: SPACE.lg }}>
+      <SectionHeader title="People" />
+
       <View>
         <SectionHeader title="Instructor" />
         {cls ? (

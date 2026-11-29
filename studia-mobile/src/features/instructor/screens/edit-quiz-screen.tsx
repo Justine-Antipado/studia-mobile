@@ -13,7 +13,7 @@ export default function EditQuizScreen() {
   const id = useRouteId();
   const router = useRouter();
   const toast = useToast();
-  const goBack = useSafeBack(id ? { pathname: "/instructor/quiz-detail", params: { id } } : "/instructor/assessments");
+  const goBack = useSafeBack(id ? { pathname: "/instructor/quiz-detail", params: { id } } : "/instructor/classes");
   const { data: quiz, loading, error, refetch } = useQuiz(id);
   const update = useUpdateQuiz(id ?? "");
 
@@ -24,6 +24,7 @@ export default function EditQuizScreen() {
             title: quiz.title,
             classId: quiz.classId,
             questions: quiz.questions,
+            opensAt: quiz.opensAt,
             dueAt: quiz.dueAt,
             allowLate: quiz.allowLate,
             closesAt: quiz.closesAt,

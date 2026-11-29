@@ -22,19 +22,7 @@ export default function InstructorHomeScreen() {
 
   const nextGrading = stats.data?.nextGrading ?? null;
 
-  // The oldest waiting item first: a quiz opens the grading queue for it, an assignment opens its
-  // Student Work tab.
-  const openGrading = useCallback(() => {
-    if (nextGrading?.kind === "assignment" && nextGrading.classId) {
-      router.push({
-        pathname: "/instructor/assignment-detail",
-        params: { classId: nextGrading.classId, id: nextGrading.refId, tab: "Student Work" },
-      });
-    } else {
-      router.push(nextGrading ? { pathname: "/instructor/grading", params: { quizId: nextGrading.refId } } : "/instructor/grading");
-    }
-  }, [router, nextGrading]);
-
+  const openGrading = useCallback(() => router.push("/instructor/grading"), [router]);
   const openClasses = useCallback(() => router.push("/instructor/classes"), [router]);
   const openCreateQuiz = useCallback(() => router.push("/instructor/create-quiz"), [router]);
   const openAnalytics = useCallback(() => router.push("/instructor/analytics"), [router]);
@@ -69,12 +57,7 @@ export default function InstructorHomeScreen() {
                 <View style={s.statRow}>
                   <StatCard label="Classes" value={stats.data.classCount} />
                   <StatCard label="Students" value={stats.data.studentCount} />
-                  <StatCard
-                    label="To Grade"
-                    value={stats.data.pendingCount}
-                    tone={stats.data.pendingCount > 0 ? "orange" : "green"}
-                    onPress={openGrading}
-                  />
+                  <StatCard label="To Grade" value={stats.data.pendingCount} tone={stats.data.pendingCount > 0 ? "orange" : "green"} />
                 </View>
 
                 {nextGrading ? (

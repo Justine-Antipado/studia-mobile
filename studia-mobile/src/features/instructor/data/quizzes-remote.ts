@@ -4,9 +4,9 @@
 import { appError, fail, ok, type Result } from "@/core/data/errors/app-error";
 import { db, guard, must } from "@/core/data/supabase/remote";
 import type { QuizRepository } from "@/features/instructor/data/quizzes-repository";
-import { defaultSchedule, validateSchedule } from "@/features/instructor/logic/quiz-schedule";
+import { defaultSchedule, validateOpening, validateSchedule } from "@/features/instructor/logic/quiz-schedule";
 import { validateQuizDraft } from "@/features/instructor/logic/quiz-validation";
-import type { Quiz, QuizDraft, QuizQuestion } from "@/features/instructor/types/instructor";
+import type { Quiz, QuizDraft, QuizQuestion, QuizSchedule } from "@/features/instructor/types/instructor";
 
 type Key = { correct_index: number | null; correct_answer: string | null; rationale: string | null };
 type QRow = {
@@ -27,6 +27,7 @@ type Row = {
   status: Quiz["status"];
   source: Quiz["source"];
   time_limit_min: number | null;
+  opens_at: string | null;
   due_at: string | null;
   allow_late: boolean;
   closes_at: string | null;
@@ -37,7 +38,7 @@ type Row = {
 };
 
 const SELECT =
-  "id, class_id, title, status, source, time_limit_min, due_at, allow_late, closes_at, created_at, class:classes(subject_code), attempts:quiz_attempts(count), questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
+  "id, class_id, title, status, source, time_limit_min, opens_at, due_at, allow_late, closes_at, created_at, class:classes(subject_code), attempts:quiz_attempts(count), questions:quiz_questions(id, position, type, prompt, bloom, difficulty, points, options:quiz_options(position, body), key:quiz_question_keys(correct_index, correct_answer, rationale))";
 
 const keyOf = (k: QRow["key"]): Key | null => (Array.isArray(k) ? (k[0] ?? null) : k);
 
@@ -50,6 +51,7 @@ function toQuiz(r: Row): Quiz {
     status: r.status,
     source: r.source,
     createdAt: r.created_at,
+    opensAt: r.opens_at,
     dueAt: r.due_at,
     allowLate: r.allow_late,
     closesAt: r.closes_at,
@@ -86,6 +88,14 @@ const questionPayload = (draft: QuizDraft) =>
     points: q.points,
   }));
 
+const scheduleColumns = (s: QuizSchedule) => ({
+  time_limit_min: s.timeLimitMin,
+  opens_at: s.opensAt,
+  due_at: s.dueAt,
+  allow_late: s.allowLate,
+  closes_at: s.allowLate ? s.closesAt : null,
+});
+
 /** Comparable form of a stored quiz's questions, to tell whether an edit changed them. */
 const signature = (qs: QuizQuestion[]) =>
   JSON.stringify(qs.map((q) => [q.type, q.text.trim(), q.options?.map((o) => o.trim()) ?? null, q.correctIndex, q.correctAnswer, q.bloom, q.difficulty, q.points]));
@@ -118,26 +128,25 @@ export class RemoteInstructorQuizRepository implements QuizRepository {
     const error = validateQuizDraft(draft, publish);
     if (error) return fail(appError("validation", error, false));
     if (!draft.classId) return fail(appError("validation", "Choose a class for this quiz.", false));
-    const schedule = draft.schedule ?? defaultSchedule();
-    const scheduleError = publish ? validateSchedule(schedule, "create") : null;
-    if (scheduleError) return fail(appError("validation", scheduleError, false));
+    const targets = [{ classId: draft.classId, schedule: draft.schedule ?? defaultSchedule() }, ...(draft.extraClasses ?? [])];
+    for (const { schedule } of targets) {
+      const scheduleError = validateOpening(schedule) ?? (publish ? validateSchedule(schedule, "create") : null);
+      if (scheduleError) return fail(appError("validation", scheduleError, false));
+    }
+    const payloads = targets.map(({ classId, schedule }) => ({
+      class_id: classId,
+      title: draft.title.trim(),
+      status: publish ? "published" : "draft",
+      source: draft.source,
+      ...scheduleColumns(schedule),
+      questions: questionPayload(draft),
+    }));
     return guard(async () => {
-      const id = must(
-        await db().rpc("save_quiz", {
-          p_quiz: {
-            class_id: draft.classId,
-            title: draft.title.trim(),
-            status: publish ? "published" : "draft",
-            source: draft.source,
-            time_limit_min: schedule.timeLimitMin,
-            due_at: schedule.dueAt,
-            allow_late: schedule.allowLate,
-            closes_at: schedule.allowLate ? schedule.closesAt : null,
-            questions: questionPayload(draft),
-          },
-          p_replace_questions: true,
-        }),
-      ) as string;
+      // Several classes go in ONE call, so a failure leaves none of them with the quiz (migration 049).
+      const id =
+        payloads.length === 1
+          ? (must(await db().rpc("save_quiz", { p_quiz: payloads[0], p_replace_questions: true })) as string)
+          : (must(await db().rpc("save_quiz_to_classes", { p_quizzes: payloads })) as string[])[0]!;
       const made = await fetchOne(id);
       if (!made) throw appError("not_found", "This quiz no longer exists.");
       return made;
@@ -151,7 +160,7 @@ export class RemoteInstructorQuizRepository implements QuizRepository {
     const error = validateQuizDraft(draft, publish);
     if (error) return fail(appError("validation", error, false));
     const schedule = draft.schedule ?? defaultSchedule();
-    const scheduleError = publish ? validateSchedule(schedule, "edit") : null;
+    const scheduleError = validateOpening(schedule) ?? (publish ? validateSchedule(schedule, "edit") : null);
     if (scheduleError) return fail(appError("validation", scheduleError, false));
 
     const attempts = current.value.attemptCount;
@@ -173,10 +182,7 @@ export class RemoteInstructorQuizRepository implements QuizRepository {
             title: draft.title.trim(),
             status: publish ? "published" : "draft",
             source: current.value!.source,
-            time_limit_min: schedule.timeLimitMin,
-            due_at: schedule.dueAt,
-            allow_late: schedule.allowLate,
-            closes_at: schedule.allowLate ? schedule.closesAt : null,
+            ...scheduleColumns(schedule),
             questions: questionPayload(draft),
           },
           p_replace_questions: changed,

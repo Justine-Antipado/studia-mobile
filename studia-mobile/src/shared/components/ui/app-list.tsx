@@ -9,7 +9,7 @@
 //
 // Pull-to-refresh is NOT a prop of this list: it comes from Screen through pull-to-refresh.tsx,
 // so there is one spinner, one look, one place it is pulled from.
-import { memo, useCallback, type ReactElement } from "react";
+import { memo, useCallback, useEffect, useRef, type ReactElement } from "react";
 import { FlatList, Platform, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 
 import {
@@ -31,6 +31,8 @@ type Props<T extends Identifiable> = {
   /** Only when every row really is this tall — it enables getItemLayout (no measuring pass). */
   rowHeight?: number;
   horizontal?: boolean;
+  /** Bump this to jump to the last row once the new content is laid out (a just-posted comment). */
+  scrollToEndSignal?: number;
 };
 
 const Separator = memo(function Separator() {
@@ -45,6 +47,7 @@ function AppListInner<T extends Identifiable>({
   footer,
   rowHeight,
   horizontal = false,
+  scrollToEndSignal = 0,
 }: Props<T>) {
   // Pull-to-refresh is never declared here: the screen declares it on Screen, which hands the
   // one RefreshControl down. That keeps every spinner identical and anchored under the header.
@@ -64,8 +67,22 @@ function AppListInner<T extends Identifiable>({
     [rowHeight],
   );
 
+  const listRef = useRef<FlatList<T>>(null);
+  // The row arrives after the refetch, so the jump waits for the content to change size.
+  const jumpPending = useRef(false);
+  useEffect(() => {
+    if (scrollToEndSignal) jumpPending.current = true;
+  }, [scrollToEndSignal]);
+  const onContentSizeChange = useCallback(() => {
+    if (!jumpPending.current) return;
+    jumpPending.current = false;
+    listRef.current?.scrollToEnd({ animated: true });
+  }, []);
+
   const list = (
     <FlatList
+      ref={listRef}
+      onContentSizeChange={onContentSizeChange}
       data={data as T[]}
       keyExtractor={keyExtractor}
       renderItem={renderItem}

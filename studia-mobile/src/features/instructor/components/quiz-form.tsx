@@ -1,5 +1,6 @@
-// quiz-form.tsx — the ONE form for creating and editing a manual quiz: title, class, schedule &
-// rules (due, late policy, closing time, time limit) and the questions.
+// quiz-form.tsx — the ONE form for creating and editing a manual quiz: title, class(es), schedule &
+// rules (opening, due, late policy, closing time, time limit) and the questions. A new quiz can be
+// posted to several classes at once, with one shared schedule or one per class.
 // When students have already taken the quiz the questions are locked (shown read-only) and only
 // the title and schedule can change, mirroring the repository rule.
 import { useCallback, useMemo, useState } from "react";
@@ -9,9 +10,7 @@ import type { Href } from "expo-router";
 import {
   ActionButton,
   Card,
-  Chip,
   ConfirmDialog,
-  CustomDropdown,
   DateTimeField,
   FormField,
   PageTitle,
@@ -23,10 +22,17 @@ import { Screen } from "@/shared/components/ui/screen";
 import { TONES } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
 import { useForceBack, useSafeBack } from "@/shared/hooks/use-safe-back";
+import { ClassMultiPicker } from "@/features/instructor/components/class-multi-picker";
 import { QuestionEditor } from "@/features/instructor/components/question-editor";
 import { useInstructorClasses } from "@/features/instructor/hooks/use-classes";
-import { presetDue } from "@/features/instructor/logic/assignment-schedule";
-import { defaultSchedule, parseTimeLimit, suggestedClose, validateSchedule } from "@/features/instructor/logic/quiz-schedule";
+import {
+  defaultSchedule,
+  parseTimeLimit,
+  suggestedClose,
+  suggestedOpen,
+  validateOpening,
+  validateSchedule,
+} from "@/features/instructor/logic/quiz-schedule";
 import { blankQuestion } from "@/features/instructor/logic/quiz-validation";
 import type { QuizDraft, QuizQuestion, QuizStatus } from "@/features/instructor/types/instructor";
 
@@ -34,6 +40,7 @@ export type QuizFormInitial = {
   title: string;
   classId: string | null;
   questions: QuizQuestion[];
+  opensAt: string | null;
   dueAt: string | null;
   allowLate: boolean;
   closesAt: string | null;
@@ -46,6 +53,52 @@ const LATE_OPTIONS = [
   { value: "blocked", label: "Not allowed", description: "The quiz closes at the due date." },
   { value: "allowed", label: "Allowed until it closes", description: "Late attempts are tagged Late until the closing time." },
 ] as const;
+
+const OPENING_OPTIONS = [
+  { value: "now", label: "As soon as it is published", description: "Students can start right away." },
+  { value: "scheduled", label: "At a set date and time", description: "Students see it but can't start before then." },
+] as const;
+
+const DATES_OPTIONS = [
+  { value: "same", label: "Same for all classes" },
+  { value: "each", label: "Different for each class" },
+] as const;
+
+/** The dates one class gets; `closes` stays null until the instructor picks it. */
+type Dates = { opens: Date; due: Date; closes: Date | null };
+
+function ScheduleDates({
+  value,
+  onChange,
+  showOpens,
+  showCloses,
+  future,
+}: {
+  value: Dates;
+  onChange: (patch: Partial<Dates>) => void;
+  showOpens: boolean;
+  showCloses: boolean;
+  /** Creating: the pickers refuse days in the past. */
+  future: boolean;
+}) {
+  const minimumDate = future ? new Date() : undefined;
+  return (
+    <>
+      {showOpens ? (
+        <DateTimeField label="Opens" value={value.opens} onChange={(opens) => onChange({ opens })} minimumDate={minimumDate} />
+      ) : null}
+      <DateTimeField label="Due" value={value.due} onChange={(due) => onChange({ due })} minimumDate={minimumDate} />
+      {showCloses ? (
+        <DateTimeField
+          label="Closes at"
+          value={value.closes ?? suggestedClose(value.due)}
+          onChange={(closes) => onChange({ closes })}
+          helper="After this time the quiz no longer accepts any attempt."
+        />
+      ) : null}
+    </>
+  );
+}
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -67,22 +120,36 @@ export function QuizForm({
   const toast = useToast();
   const classes = useInstructorClasses();
   const base = useMemo(() => defaultSchedule(), []);
-  const classOptions = useMemo<DropdownOption<string>[]>(
-    () =>
-      (classes.data ?? []).map((c) => ({
-        value: c.id,
-        label: `${c.code} · ${c.section}`,
-        description: c.title,
-      })),
-    [classes.data],
-  );
+  // Sections of the subject the instructor came from are listed first.
+  const classOptions = useMemo<DropdownOption<string>[]>(() => {
+    const list = classes.data ?? [];
+    const subject = list.find((c) => c.id === presetClassId)?.code;
+    return [...list]
+      .sort(
+        (a, b) =>
+          Number(b.code === subject) - Number(a.code === subject) ||
+          a.code.localeCompare(b.code) ||
+          a.section.localeCompare(b.section),
+      )
+      .map((c) => ({ value: c.id, label: `${c.code} · ${c.section}`, description: c.title }));
+  }, [classes.data, presetClassId]);
 
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [classId, setClassId] = useState<string | null>(initial?.classId ?? presetClassId ?? null);
+  const [classIds, setClassIds] = useState<string[]>(() => {
+    const first = initial?.classId ?? presetClassId;
+    return first ? [first] : [];
+  });
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => initial?.questions ?? [blankQuestion()]);
-  const [due, setDue] = useState(new Date(initial?.dueAt ?? base.dueAt!));
+  const [opening, setOpening] = useState<"now" | "scheduled">(initial?.opensAt ? "scheduled" : "now");
+  const [dates, setDates] = useState<Dates>(() => ({
+    opens: initial?.opensAt ? new Date(initial.opensAt) : suggestedOpen(),
+    due: new Date(initial?.dueAt ?? base.dueAt!),
+    closes: initial?.closesAt ? new Date(initial.closesAt) : null,
+  }));
+  const [datesMode, setDatesMode] = useState<"same" | "each">("same");
+  // Only what was changed for a class; everything else follows the shared dates.
+  const [overrides, setOverrides] = useState<Record<string, Partial<Dates>>>({});
   const [late, setLate] = useState<"allowed" | "blocked">(initial?.allowLate ? "allowed" : "blocked");
-  const [closes, setCloses] = useState<Date | null>(initial?.closesAt ? new Date(initial.closesAt) : null);
   const [limit, setLimit] = useState(initial?.timeLimitMin ? String(initial.timeLimitMin) : "");
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -103,18 +170,40 @@ export function QuizForm({
     setDirty(true);
   }, []);
 
+  const perClass = classIds.length > 1 && datesMode === "each";
+  const datesFor = (id: string): Dates => (perClass ? { ...dates, ...overrides[id] } : dates);
+  const classLabel = (id: string) => classOptions.find((o) => o.value === id)?.label ?? "Class";
+
   const submit = async (publish: boolean) => {
     const parsed = parseTimeLimit(limit);
     if (!parsed.ok) return setError(parsed.error);
-    const closesAt = late === "allowed" ? (closes ?? suggestedClose(due)).toISOString() : null;
-    const schedule = { dueAt: due.toISOString(), allowLate: late === "allowed", closesAt, timeLimitMin: parsed.value };
-    if (publish) {
-      const scheduleError = validateSchedule(schedule, mode === "edit" && initial?.status === "published" ? "edit" : "create");
-      if (scheduleError) return setError(scheduleError);
+    const scheduleOf = (d: Dates) => ({
+      opensAt: opening === "scheduled" ? d.opens.toISOString() : null,
+      dueAt: d.due.toISOString(),
+      allowLate: late === "allowed",
+      closesAt: late === "allowed" ? (d.closes ?? suggestedClose(d.due)).toISOString() : null,
+      timeLimitMin: parsed.value,
+    });
+    const targets = classIds.map((id) => ({ classId: id, schedule: scheduleOf(datesFor(id)) }));
+    const rule = mode === "edit" && initial?.status === "published" ? "edit" : "create";
+    for (const t of targets) {
+      const scheduleError = validateOpening(t.schedule) ?? (publish ? validateSchedule(t.schedule, rule) : null);
+      if (scheduleError) return setError(perClass ? `${classLabel(t.classId)}: ${scheduleError}` : scheduleError);
     }
     setError(null);
     setBusyKind(publish ? "publish" : "draft");
-    const result = await onSubmit({ title, classId, questions, source: "manual", schedule }, publish);
+    const [main, ...extraClasses] = targets;
+    const result = await onSubmit(
+      {
+        title,
+        classId: main?.classId ?? null,
+        questions,
+        source: "manual",
+        schedule: main?.schedule ?? scheduleOf(dates),
+        extraClasses,
+      },
+      publish,
+    );
     setBusyKind(null);
     if (!result.ok) {
       setError(result.message);
@@ -136,48 +225,62 @@ export function QuizForm({
 
       {/* F4: a dropdown, so the form stays the same height with 3 classes or 30. */}
       {mode === "create" ? (
-        <CustomDropdown
-          label="Class"
-          placeholder="Choose a class"
+        <ClassMultiPicker
+          label="Post to"
           options={classOptions}
-          value={classId ?? ""}
-          onChange={(id) => {
-            setClassId(id);
+          value={classIds}
+          onChange={(ids) => {
+            setClassIds(ids);
             touch();
           }}
         />
       ) : null}
 
       <Text style={TYPE.h2}>Schedule & rules</Text>
-      <DateTimeField
-        label="Due"
-        value={due}
-        onChange={(d) => { setDue(d); touch(); }}
-        minimumDate={mode === "create" ? new Date() : undefined}
+      <SelectField
+        label="Opens for students"
+        value={opening}
+        options={OPENING_OPTIONS}
+        onChange={(v) => { setOpening(v); touch(); }}
       />
-      <View style={s.wrap}>
-        {[1, 3, 7].map((days) => (
-          <Chip key={days} label={days === 1 ? "Tomorrow" : days === 3 ? "In 3 days" : "Next week"} onPress={() => { setDue(presetDue(days)); touch(); }} />
-        ))}
-      </View>
       <SelectField
         label="Late attempts"
         value={late}
         options={LATE_OPTIONS}
-        onChange={(v) => {
-          setLate(v);
-          if (v === "allowed" && !closes) setCloses(suggestedClose(due));
-          touch();
-        }}
+        onChange={(v) => { setLate(v); touch(); }}
       />
-      {late === "allowed" ? (
-        <DateTimeField
-          label="Closes at"
-          value={closes ?? suggestedClose(due)}
-          onChange={(d) => { setCloses(d); touch(); }}
-          helper="After this time the quiz no longer accepts any attempt."
+      {classIds.length > 1 ? (
+        <SelectField
+          label="Dates"
+          value={datesMode}
+          options={DATES_OPTIONS}
+          onChange={(v) => { setDatesMode(v); touch(); }}
         />
       ) : null}
+      {perClass ? (
+        classIds.map((id) => (
+          <Card key={id}>
+            <View style={{ gap: SPACE.md }}>
+              <Text style={TYPE.h3}>{classLabel(id)}</Text>
+              <ScheduleDates
+                value={datesFor(id)}
+                onChange={(patch) => { setOverrides((o) => ({ ...o, [id]: { ...o[id], ...patch } })); touch(); }}
+                showOpens={opening === "scheduled"}
+                showCloses={late === "allowed"}
+                future={mode === "create"}
+              />
+            </View>
+          </Card>
+        ))
+      ) : (
+        <ScheduleDates
+          value={dates}
+          onChange={(patch) => { setDates((d) => ({ ...d, ...patch })); touch(); }}
+          showOpens={opening === "scheduled"}
+          showCloses={late === "allowed"}
+          future={mode === "create"}
+        />
+      )}
       <FormField
         label="Time limit (minutes, optional)"
         value={limit}
@@ -237,6 +340,5 @@ export function QuizForm({
 }
 
 const s = StyleSheet.create({
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm },
   error: { color: TONES.red.strong },
 });

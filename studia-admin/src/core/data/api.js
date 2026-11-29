@@ -8,6 +8,7 @@
 import { remoteAdmin } from './remote/remoteAdmin';
 import { remoteAuth } from './remote/remoteAuth';
 import { remoteCampus } from './remote/remoteCampus';
+import { subscribeToChanges as subscribe } from './remote/remoteLive';
 
 /* --- auth ---
  * Admin sign-in: Supabase Auth through studia-api (role=admin, audit-logged server side). */
@@ -21,6 +22,8 @@ export const hasSupabaseSession = () => remoteAuth.hasSession();
 
 /* --- shell --- */
 export const getNavCounts = (options) => remoteAdmin.getNavCounts(options);
+/** Calls onChange() when the server's data changed; returns the unsubscribe function. */
+export const subscribeToChanges = (onChange) => subscribe(onChange);
 
 /* --- dashboard --- */
 export const getDashboard = (options) => remoteAdmin.getDashboard(options);

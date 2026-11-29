@@ -20,6 +20,13 @@ export function useQuiz(classId: string | null, id: string | null) {
   });
 }
 
+/** Opens (or resumes) the attempt. The refetch it triggers is what brings the questions in. */
+export function useStartQuizAttempt(classId: string) {
+  return useMutation((quizId: string) => quizRepository.startAttempt(quizId), {
+    invalidate: (quizId) => [cacheKey("quiz", classId, quizId), cacheKey("quizzes", classId)],
+  });
+}
+
 export function useSubmitQuizAttempt(classId: string, quizId: string) {
   return useMutation((answers: QuizAnswer[]) => quizRepository.submitAttempt(classId, quizId, answers), {
     invalidate: () => [

@@ -5,7 +5,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, type Href } from "expo-router";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
@@ -19,6 +18,7 @@ import {
 } from "react";
 import {
   Keyboard,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,

@@ -33,6 +33,7 @@ export type FilterValues = Record<string, string>;
 const SHEET_SHARE = 0.6;
 const SHEET_MIN = 380;
 const SHEET_MAX = 560;
+const BADGE_SIZE = 18;
 
 export function FilterPillSheet({
   groups,
@@ -146,15 +147,17 @@ const s = StyleSheet.create({
   label: { color: C.primaryDark, fontSize: 13, fontFamily: FONT.semibold },
   labelOn: { color: C.white },
   badge: {
-    minWidth: 18,
-    height: 18,
+    minWidth: BADGE_SIZE,
+    height: BADGE_SIZE,
     paddingHorizontal: SPACE.xs,
-    borderRadius: RADIUS.pill,
+    borderRadius: BADGE_SIZE / 2,
     backgroundColor: C.white,
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeHidden: { backgroundColor: "transparent" },
+  // Hide with opacity, not a transparent background: Android can drop the corner radius when a
+  // background is swapped in after mount, which draws the count in a square.
+  badgeHidden: { opacity: 0 },
   badgeText: { color: C.primary, fontSize: 11, lineHeight: 15, fontFamily: FONT.bold },
   fill: { flex: 1 },
   groups: { gap: SPACE.lg, paddingBottom: SPACE.sm },

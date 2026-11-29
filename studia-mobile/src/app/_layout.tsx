@@ -3,7 +3,6 @@
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
@@ -73,7 +72,6 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <KeyboardProvider>
     <SafeAreaProvider>
       <StatusBar style="light" />
       <ErrorBoundary scope="root" onReset={onReset}>
@@ -92,6 +90,5 @@ export default function RootLayout() {
         </ToastProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
-    </KeyboardProvider>
   );
 }

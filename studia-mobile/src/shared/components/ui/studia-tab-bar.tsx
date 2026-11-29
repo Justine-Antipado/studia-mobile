@@ -107,7 +107,7 @@ export function StudiaTabBar({
             accessibilityState={{ selected: focused }}
             style={s.item}
           >
-            <View style={[s.pill, focused && s.pillOn]}>
+            <View style={s.iconWrap}>
               <Icon
                 name={focused && item.activeIcon ? item.activeIcon : item.icon}
                 size={iconSize}
@@ -158,17 +158,16 @@ const s = StyleSheet.create({
   },
   label: { color: C.muted, fontFamily: FONT.regular, maxWidth: "100%" },
   labelOn: { color: C.primary, fontFamily: FONT.semibold },
-  // The active tab sits on a soft lavender pill instead of an underline dot.
-  pill: {
+  // The active tab is marked by the filled icon and colour only, with no background behind it.
+  // The fixed box gives the badge a stable corner to sit on.
+  iconWrap: {
     position: "relative",
     minWidth: 52,
     height: 30,
     paddingHorizontal: SPACE.md,
-    borderRadius: RADIUS.pill,
     alignItems: "center",
     justifyContent: "center",
   },
-  pillOn: { backgroundColor: C.lavenderSoft },
   badge: {
     position: "absolute",
     top: -3,

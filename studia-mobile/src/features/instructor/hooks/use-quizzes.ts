@@ -9,10 +9,6 @@ import type { QuizDraft } from "@/features/instructor/types/instructor";
 const quizzesKey = cacheKey("instructor", "quizzes");
 const classQuizzesKey = (classId: string) => cacheKey("instructor", "classes", classId, "quizzes");
 
-export function useQuizzes() {
-  return useQuery(quizzesKey, () => quizRepository.list(), { ttlMs: TTL.live });
-}
-
 export function useClassQuizzes(classId: string | null) {
   return useQuery(classId ? classQuizzesKey(classId) : null, () => quizRepository.listByClass(classId!), {
     ttlMs: TTL.live,
@@ -30,7 +26,13 @@ export function useQuiz(id: string | null) {
 export function useCreateQuiz() {
   return useMutation(
     ({ draft, publish }: { draft: QuizDraft; publish: boolean }) => quizRepository.create(draft, publish),
-    { invalidate: (_args, quiz) => [quizzesKey, classQuizzesKey(quiz.classId)] },
+    {
+      invalidate: ({ draft }, quiz) => [
+        quizzesKey,
+        classQuizzesKey(quiz.classId),
+        ...(draft.extraClasses ?? []).map((c) => classQuizzesKey(c.classId)),
+      ],
+    },
   );
 }
 

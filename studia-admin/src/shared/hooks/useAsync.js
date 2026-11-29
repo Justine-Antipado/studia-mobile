@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAborted, toApiError } from '../../core/data/http/errors';
+import { onLiveChange } from '../../core/state/liveChanges';
 
 /**
  * Run an async function and track { data, error, loading }.
@@ -28,11 +29,12 @@ export function useAsync(fn, deps = [], { immediate = true, initialData = null }
     };
   }, []);
 
-  const execute = useCallback(async () => {
+  // `quiet` is a live update: no skeleton, and a failure leaves what is on screen alone.
+  const execute = useCallback(async (quiet) => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    if (quiet !== true) setState((s) => ({ ...s, loading: true, error: null }));
     try {
       const data = await run(controller.signal);
       if (!mountedRef.current || controller.signal.aborted) return undefined;
@@ -41,13 +43,19 @@ export function useAsync(fn, deps = [], { immediate = true, initialData = null }
     } catch (err) {
       const apiError = toApiError(err);
       if (!mountedRef.current || isAborted(apiError)) return undefined;
-      setState((s) => ({ ...s, error: apiError, loading: false }));
+      // A quiet run may have replaced a visible load: that one still has to end with its error.
+      setState((s) => (quiet === true && !s.loading ? s : { ...s, error: apiError, loading: false }));
       return undefined;
     }
   }, [run]);
 
   useEffect(() => {
     if (immediate) execute();
+  }, [execute, immediate]);
+
+  useEffect(() => {
+    if (!immediate) return undefined;
+    return onLiveChange(() => execute(true));
   }, [execute, immediate]);
 
   const setData = useCallback((updater) => {

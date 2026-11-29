@@ -19,7 +19,7 @@ type Attempt = {
   late: boolean;
   over_time: boolean;
   student: { full_name: string } | null;
-  quiz: { title: string; class: { subject_code: string } | null } | null;
+  quiz: { title: string; class_id: string; class: { subject_code: string } | null } | null;
   answers: { question_id: string; response_text: string | null; awarded_points: number | null }[];
 };
 type Key = { correct_answer: string | null };
@@ -34,7 +34,7 @@ type Question = {
 };
 
 const SELECT =
-  "id, quiz_id, submitted_at, score, max_score, graded_at, feedback, late, over_time, student:users!quiz_attempts_student_id_fkey(full_name), quiz:quizzes(title, class:classes(subject_code)), answers:quiz_answers(question_id, response_text, awarded_points)";
+  "id, quiz_id, submitted_at, score, max_score, graded_at, feedback, late, over_time, student:users!quiz_attempts_student_id_fkey(full_name), quiz:quizzes(title, class_id, class:classes(subject_code)), answers:quiz_answers(question_id, response_text, awarded_points)";
 
 const keyOf = (k: Question["key"]): Key | null => (Array.isArray(k) ? (k[0] ?? null) : k);
 
@@ -61,6 +61,7 @@ async function load(filter: { quizId?: string; id?: string }): Promise<Submissio
     return {
       id: a.id,
       studentName: a.student?.full_name ?? "Former student",
+      classId: a.quiz?.class_id ?? "",
       classCode: a.quiz?.class?.subject_code ?? "",
       quizId: a.quiz_id,
       quizTitle: a.quiz?.title ?? "",

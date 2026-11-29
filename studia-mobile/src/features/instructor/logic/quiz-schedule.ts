@@ -5,7 +5,22 @@ import type { QuizSchedule } from "@/features/instructor/types/instructor";
 export const MAX_TIME_LIMIT_MIN = 300;
 
 export function defaultSchedule(now = new Date()): QuizSchedule {
-  return { dueAt: defaultDueDate(now).toISOString(), allowLate: false, closesAt: null, timeLimitMin: null };
+  return { opensAt: null, dueAt: defaultDueDate(now).toISOString(), allowLate: false, closesAt: null, timeLimitMin: null };
+}
+
+/** Opening time to suggest when the instructor schedules one: the next full hour. */
+export function suggestedOpen(now = new Date()): Date {
+  const d = new Date(now);
+  d.setHours(d.getHours() + 1, 0, 0, 0);
+  return d;
+}
+
+/** Applies to drafts too: the database refuses a quiz that opens at or after its due date. */
+export function validateOpening(s: QuizSchedule): string | null {
+  if (s.opensAt && s.dueAt && new Date(s.opensAt).getTime() >= new Date(s.dueAt).getTime()) {
+    return "The quiz must open before it is due.";
+  }
+  return null;
 }
 
 /** Closing time to suggest when the instructor switches late attempts on: 2 days after the due date. */

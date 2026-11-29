@@ -90,8 +90,10 @@ export type QuizQuestion = {
 
 export type QuizStatus = "draft" | "published";
 
-/** When a quiz is due, whether late attempts are accepted, and until when. */
+/** When a quiz opens and is due, whether late attempts are accepted, and until when. */
 export type QuizSchedule = {
+  /** No attempt can start before this; null = open as soon as the quiz is published. */
+  opensAt: string | null; // ISO
   dueAt: string | null; // ISO
   allowLate: boolean;
   closesAt: string | null; // ISO; only used when allowLate
@@ -118,6 +120,8 @@ export type QuizDraft = {
   source: Quiz["source"];
   /** Omitted by flows without a schedule UI (AI synthesizer): the repository applies defaults. */
   schedule?: QuizSchedule;
+  /** Create only: more classes that get their own copy of this quiz, each with its own schedule. */
+  extraClasses?: { classId: string; schedule: QuizSchedule }[];
 };
 
 export type SubmissionAnswer = {
@@ -135,6 +139,7 @@ export type SubmissionAnswer = {
 export type Submission = {
   id: string;
   studentName: string;
+  classId: string;
   classCode: string;
   quizId: string;
   quizTitle: string;

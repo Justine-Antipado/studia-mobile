@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { toAppError, withRetry, type AppError, type Result } from "@/core/data/errors/app-error";
-import { queryCache, TTL } from "@/core/data/cache/query-cache";
+import { queryCache, STALE_NOW, TTL } from "@/core/data/cache/query-cache";
 import { inflight } from "@/core/data/repository/inflight";
 
 export type QueryState<T> = {
@@ -44,7 +44,8 @@ export function useQuery<T>(
   }
 
   const run = useCallback(
-    async (background: boolean) => {
+    // `quiet`: a live update nobody asked for. If it fails, what is on screen stays on screen.
+    async (background: boolean, quiet = false) => {
       if (!key || !enabled) return;
       const gen = ++generation.current;
       if (!background) setLoading(true);
@@ -62,7 +63,7 @@ export function useQuery<T>(
           queryCache.set(key, result.value, ttlMs);
           setData(result.value);
           setError(null);
-        } else {
+        } else if (!quiet || !queryCache.getEntry(key)) {
           setError(result.error);
         }
         setLoading(false);
@@ -93,6 +94,7 @@ export function useQuery<T>(
       const fresh = queryCache.getEntry<T>(key);
       if (fresh) {
         setData(fresh.data);
+        if (fresh.staleAt === STALE_NOW && enabled) void run(true, true);
         return;
       }
       // The entry was invalidated (a mutation succeeded). Keep what is on screen and revalidate

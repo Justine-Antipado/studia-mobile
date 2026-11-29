@@ -35,9 +35,9 @@ export function AiAssistantScreen({ role }: { role: Role }) {
   useEffect(() => () => { alive.current = false; }, []);
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // Keyboard avoidance comes from Screen (react-native-keyboard-controller's KeyboardAvoidingView,
-  // driven by the native keyboard height): the old manual measureInWindow/screenY padding
-  // double-counted or read 0 under Android edge-to-edge. Here we only keep the newest message in view when the keyboard opens.
+  // Keyboard avoidance now comes from Screen (KeyboardAvoidingView, "padding" on both platforms):
+  // the old manual measureInWindow/screenY padding double-counted or read 0 under Android
+  // edge-to-edge. Here we only keep the newest message in view when the keyboard opens.
   useEffect(() => {
     const evt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const show = Keyboard.addListener(evt, () => {

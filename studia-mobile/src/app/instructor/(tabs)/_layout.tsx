@@ -1,4 +1,4 @@
-// app/instructor/(tabs)/_layout.tsx — the four bottom tabs only.
+// app/instructor/(tabs)/_layout.tsx — the three bottom tabs only.
 // Sub pages (class-detail, grading, ...) are NOT here: they live one level up in the instructor
 // Stack and slide in over the tabs. The (tabs) group adds no URL segment, so /instructor/home,
 // /instructor/classes ... are unchanged.
@@ -11,7 +11,6 @@ import { StudiaTabBar, type TabItem } from "@/shared/components/ui/studia-tab-ba
 const TABS: Record<string, TabItem> = {
   home: { label: "Home", icon: "home-outline", activeIcon: "home" },
   classes: { label: "Classes", icon: "people-outline", activeIcon: "people" },
-  assessments: { label: "Assess", icon: "clipboard-outline", activeIcon: "clipboard" },
   ai: { label: "AI", icon: "sparkles-outline", activeIcon: "sparkles" },
 };
 
@@ -24,7 +23,6 @@ export default function InstructorTabsLayout() {
     >
       <Tabs.Screen name="home" />
       <Tabs.Screen name="classes" />
-      <Tabs.Screen name="assessments" />
       <Tabs.Screen name="ai" />
     </Tabs>
   );
