@@ -549,6 +549,7 @@ const s = StyleSheet.create({
   inputError: { borderColor: C.red, backgroundColor: C.redTint },
   input: {
     flex: 1,
+    minWidth: 0,
     color: C.text,
     fontSize: 14.5,
     fontFamily: FONT.regular,
