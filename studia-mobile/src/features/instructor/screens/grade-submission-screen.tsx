@@ -1,5 +1,6 @@
 // grade-submission-screen.tsx — points per essay/identification question, then "Turn in" releases
-// the grade to the student. Multiple choice is auto-graded and never shown here.
+// the grade to the student. A quiz without an essay is released at submit (identification is
+// auto-scored), so here it is only overridden, then "Update grade". Multiple choice is never shown.
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -140,6 +141,9 @@ function GradeForm({ submission }: { submission: Submission }) {
       <FormField label="Feedback (optional)" value={feedback} onChangeText={setFeedback} placeholder="Short note for the student" multiline maxLength={500} />
       {error ? <Text style={[TYPE.caption, { color: C.red }]}>{error}</Text> : null}
       {!allGraded ? <Text style={TYPE.caption}>Every question needs points before you can turn this in.</Text> : null}
+      {graded && submission.answers.length > 0 ? (
+        <Text style={TYPE.caption}>Changed some points? Save them, then tap Update grade to change the student&apos;s score.</Text>
+      ) : null}
 
       <ActionButton label={graded ? "Update grade" : "Turn in"} disabled={!allGraded} loading={release.loading} onPress={() => turnIn(false)} />
       {!graded && next ? (

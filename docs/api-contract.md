@@ -263,10 +263,11 @@ the class before doing anything.
 | `release(attemptId, feedback)` | `POST /instructor/submissions/{id}/release` | "Turn in": refuses (422) unless every essay/identification question already has points, then sums every question's points into the attempt score, stamps `gradedAt`, and that is what makes the grade visible to the student. Needs `Idempotency-Key`. |
 
 A quiz submission carries `late` (set by the database from its own clock) and its `score` is `null`
-while it contains an essay or identification question that has not been released yet ("needs
-grading"). Multiple choice is auto-scored and final immediately. Identification is auto-scored too,
-but only as a **suggestion** — `awardedPoints` starts pre-filled from the exact-match check and stays
-editable, and the attempt is not final until the instructor calls `release`, exactly like essay.
+while it contains an essay question that has not been released yet ("needs grading"). Multiple
+choice and identification are auto-scored and released at submit (migration 050). Identification
+stays **editable** afterwards: `awardedPoints` starts from the exact-match check (case and outer
+spaces ignored), and the instructor can change it with `gradeQuestion` then `release`, which re-sums
+the score and notifies the student.
 
 ### `AnalyticsRepository` — `analytics-repository.ts` · `useAnalytics`, `useInstructorStats`
 

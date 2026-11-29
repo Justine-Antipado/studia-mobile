@@ -1,7 +1,8 @@
-// submissions-remote.ts: quiz attempts as the instructor sees them. Multiple choice is scored by
-// submit_quiz and never needs review; an attempt with an essay or identification question has
-// graded_at = null until the instructor sets points for each of those questions (grade_quiz_question)
-// and turns the grade in (release_quiz_grade RPC, migration 042) -- which is what "needs grading" means.
+// submissions-remote.ts: quiz attempts as the instructor sees them. Multiple choice and
+// identification are scored and released by submit_quiz (migration 050); identification points can
+// still be overridden. An attempt with an essay has graded_at = null until the instructor sets its
+// points (grade_quiz_question) and turns the grade in (release_quiz_grade RPC, migration 042) --
+// which is what "needs grading" means.
 import { appError, fail, type Result } from "@/core/data/errors/app-error";
 import { db, guard, must } from "@/core/data/supabase/remote";
 import type { SubmissionRepository } from "@/features/instructor/data/submissions-repository";

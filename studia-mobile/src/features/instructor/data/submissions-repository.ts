@@ -1,6 +1,6 @@
 // submissions-repository.ts — quiz attempts as the instructor sees them: grade, feedback, and the
-// gradebook's source of truth. `score` is null while an attempt still has an ungraded essay or
-// identification question.
+// gradebook's source of truth. `score` is null while an attempt with an essay has not been turned in;
+// identification is auto-scored at submit and can be overridden.
 import type { Result } from "@/core/data/errors/app-error";
 import { RemoteSubmissionRepository } from "@/features/instructor/data/submissions-remote";
 import type { Submission } from "@/features/instructor/types/instructor";

@@ -2,8 +2,8 @@
 // assignment): Turned in / Assigned / Graded counts, then one row per attempt. Tapping a row opens
 // the grading screen. Students who have not attempted the quiz yet are only counted (Assigned):
 // there is nothing for the instructor to open.
-//   Turned in = submitted, waiting for the instructor (an essay or identification answer is unscored)
-//   Graded    = released to the student (auto-scored multiple choice is released right away)
+//   Turned in = submitted, waiting for the instructor (the quiz has an essay)
+//   Graded    = released to the student (multiple choice and identification are released right away)
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
