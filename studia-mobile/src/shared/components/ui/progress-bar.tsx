@@ -9,7 +9,7 @@ export const ProgressBar = memo(function ProgressBar({
   value,
   label,
   tone = "primary",
-  height = 6,
+  height = 8,
 }: {
   /** 0..1 — values outside the range (or NaN) are clamped. */
   value: number;
@@ -52,5 +52,5 @@ const s = StyleSheet.create({
   wrap: { gap: 6 },
   labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   label: { flexShrink: 1 },
-  track: { backgroundColor: C.lavenderSoft, overflow: "hidden" },
+  track: { backgroundColor: C.hairline, overflow: "hidden" },
 });

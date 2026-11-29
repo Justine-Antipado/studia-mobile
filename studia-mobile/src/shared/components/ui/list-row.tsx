@@ -66,7 +66,7 @@ export const ListRow = memo(function ListRow({
           ) : null}
         </View>
         {trailing}
-        {onPress && chevron ? <Icon name="chevron-forward" size="md" color={C.muted} /> : null}
+        {onPress && chevron ? <Icon name="chevron-forward" size="md" color={C.lavender} /> : null}
       </View>
       {footer ? <View style={s.footer}>{footer}</View> : null}
     </>
@@ -92,11 +92,13 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: RADIUS.xl,
     padding: SPACE.lg - 2,
+    borderWidth: 1,
+    borderColor: C.hairline,
     ...SHADOW.card,
   },
-  flat: { shadowOpacity: 0, elevation: 0, borderWidth: 1, borderColor: C.border },
+  flat: { shadowOpacity: 0, elevation: 0, borderColor: C.border },
   row: { flexDirection: "row", alignItems: "center", gap: SPACE.md },
-  text: { flex: 1, gap: 1 },
-  footer: { marginTop: SPACE.md },
+  text: { flex: 1, gap: 2 },
+  footer: { marginTop: SPACE.md, paddingTop: SPACE.md, borderTopWidth: 1, borderTopColor: C.hairline },
   pressed: { transform: [{ scale: 0.985 }] },
 });

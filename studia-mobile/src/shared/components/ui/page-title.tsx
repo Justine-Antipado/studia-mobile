@@ -10,10 +10,13 @@ import { HIT_SLOP, SPACE, TYPE } from "@/shared/constants/tokens";
 export function PageTitle({
   title,
   subtitle,
+  eyebrow,
   onBack,
   trailing,
 }: {
   title: string;
+  /** Small line above the title (the Home greeting). */
+  eyebrow?: string;
   subtitle?: string;
   onBack?: () => void;
   trailing?: ReactNode;
@@ -28,10 +31,15 @@ export function PageTitle({
           accessibilityLabel="Go back"
           style={s.back}
         >
-          <Icon name="chevron-back" size="lg" color={C.primaryDark} />
+          <Icon name="chevron-back" size="lg" color={C.text} />
         </Pressable>
       ) : null}
       <View style={s.text}>
+        {eyebrow ? (
+          <Text style={TYPE.muted} numberOfLines={1}>
+            {eyebrow}
+          </Text>
+        ) : null}
         <Text style={TYPE.h1} numberOfLines={2}>
           {title}
         </Text>
@@ -48,12 +56,14 @@ export function PageTitle({
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: SPACE.sm + 2 },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: 1 },
   back: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: C.lavenderSoft,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
     alignItems: "center",
     justifyContent: "center",
   },

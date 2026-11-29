@@ -13,7 +13,7 @@ import { usePersistedValue } from "@/core/data/storage/persisted-value";
 import { useUser } from "@/core/data/storage/session-store";
 import { HOME_ROUTE } from "@/core/logic/use-role-guard";
 import { AppButton } from "@/shared/components/ui/app-button";
-import { C, SPLASH_GRADIENT } from "@/shared/constants/studia-colors";
+import { C, SPLASH_GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
 
 const BUILDING = require("@/assets/images/omsu.jpg");
 const LOGO = require("@/assets/images/omsc.logo.png");
@@ -154,7 +154,7 @@ const s = StyleSheet.create({
     width: 2,
     height: 52,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.45)",
+    backgroundColor: OVERLAY.dividerStrong,
   },
   title: {
     color: C.white,
@@ -188,7 +188,7 @@ const s = StyleSheet.create({
   },
   mascotGlow: {
     position: "absolute",
-    backgroundColor: "rgba(255,255,255,0.28)",
+    backgroundColor: OVERLAY.glow,
   },
 
   actions: { gap: 12 },

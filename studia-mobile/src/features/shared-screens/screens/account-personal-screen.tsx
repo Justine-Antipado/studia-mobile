@@ -29,7 +29,7 @@ import { Avatar } from "@/shared/components/ui/avatar";
 import { Icon } from "@/shared/components/ui/icon";
 import { Screen } from "@/shared/components/ui/screen";
 import { C } from "@/shared/constants/studia-colors";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { SPACE, TYPE, FONT } from "@/shared/constants/tokens";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 
@@ -212,5 +212,5 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  photoLink: { color: C.primaryDark, fontSize: 13, fontFamily: "Poppins_700Bold" },
+  photoLink: { color: C.primaryDark, fontSize: 13, fontFamily: FONT.bold },
 });

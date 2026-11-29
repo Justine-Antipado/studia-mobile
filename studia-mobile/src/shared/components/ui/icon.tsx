@@ -29,7 +29,7 @@ export const Icon = memo(function Icon({
 /** Rounded tinted square behind an icon (list leading slot, quick actions, empty states). */
 export const IconTile = memo(function IconTile({
   name,
-  size = 46,
+  size = 44,
   bg = C.lavenderSoft,
   color = C.primary,
 }: {
@@ -46,5 +46,5 @@ export const IconTile = memo(function IconTile({
 });
 
 const s = StyleSheet.create({
-  tile: { borderRadius: RADIUS.lg, alignItems: "center", justifyContent: "center" },
+  tile: { borderRadius: RADIUS.md, alignItems: "center", justifyContent: "center" },
 });

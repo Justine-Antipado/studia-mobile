@@ -48,7 +48,7 @@ export function AppButton({
 
 const s = StyleSheet.create({
   base: {
-    minHeight: MIN_TOUCH + 8,
+    minHeight: MIN_TOUCH + 10,
     borderRadius: RADIUS.lg,
     // Both variants carry a border so their heights match exactly.
     borderWidth: 1,
@@ -58,8 +58,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   primary: { backgroundColor: C.primary, ...SHADOW.raised },
-  secondary: { backgroundColor: C.lavenderSoft, borderColor: C.lavender },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  secondary: { backgroundColor: C.white, borderColor: C.lavender },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
   // No opacity on the disabled state: on Android, opacity + elevation draws a grey rectangle.
   disabled: {
     backgroundColor: C.lavenderSoft,
@@ -67,7 +67,7 @@ const s = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0,
   },
-  label: { fontSize: 16, fontFamily: FONT.semibold },
+  label: { fontSize: 15.5, fontFamily: FONT.semibold, letterSpacing: 0.1 },
   labelPrimary: { color: C.white },
   labelSecondary: { color: C.primaryDark },
   labelDisabled: { color: C.muted },

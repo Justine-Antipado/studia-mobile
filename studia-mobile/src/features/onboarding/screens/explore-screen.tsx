@@ -21,7 +21,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppButton } from "@/shared/components/ui/app-button";
-import { C } from "@/shared/constants/studia-colors";
+import { C, OVERLAY } from "@/shared/constants/studia-colors";
 
 const STUDIA_LOGO = require("@/assets/images/studia-mobile-logo.png");
 const STUDENT_ICON = require("@/assets/images/student.png");
@@ -373,7 +373,7 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
@@ -382,9 +382,9 @@ const s = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: OVERLAY.medium,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    borderColor: OVERLAY.border,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
@@ -473,7 +473,7 @@ const s = StyleSheet.create({
 
   /* Consent sheet */
   modalRoot: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { backgroundColor: "rgba(31,36,56,0.55)" },
+  backdrop: { backgroundColor: OVERLAY.scrimStrong },
   sheet: {
     backgroundColor: C.white,
     borderTopLeftRadius: 28,

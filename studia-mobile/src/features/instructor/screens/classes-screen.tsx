@@ -5,6 +5,8 @@ import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { ActionButton, AppList, HorizontalChipBar, ListRow, ListState, PageTitle } from "@/shared/components/ui";
+import { TONES } from "@/shared/constants/studia-colors";
+import { accentTone } from "@/shared/utils/accent";
 import { Screen } from "@/shared/components/ui/screen";
 import { SPACE } from "@/shared/constants/tokens";
 import { plural } from "@/features/instructor/logic/format";
@@ -34,6 +36,8 @@ export default function InstructorClassesScreen() {
     (c: InstructorClass) => (
       <ListRow
         icon="book-outline"
+        iconBg={TONES[accentTone(c.code)].bg}
+        iconColor={TONES[accentTone(c.code)].fg}
         eyebrow={`${c.code} · ${c.section}`}
         title={c.title}
         subtitle={`${plural(c.studentCount, "student")} · Code: ${c.joinCode}`}

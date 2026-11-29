@@ -49,7 +49,7 @@ export function ActionButton({
         s.base,
         compact ? s.compact : s.regular,
         { backgroundColor: bg },
-        filled ? (compact ? null : SHADOW.raised) : s.secondary,
+        filled ? (compact ? null : variant === "danger" ? null : SHADOW.raised) : s.secondary,
         locked && s.locked,
         pressed && !locked && { backgroundColor: pressedBg },
         style,
@@ -78,7 +78,7 @@ const s = StyleSheet.create({
     borderColor: "transparent",
   },
   regular: {
-    minHeight: MIN_TOUCH + 4,
+    minHeight: MIN_TOUCH + 8,
     paddingVertical: SPACE.md + 3,
     paddingHorizontal: SPACE.lg,
   },

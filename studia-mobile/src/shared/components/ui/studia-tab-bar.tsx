@@ -107,7 +107,7 @@ export function StudiaTabBar({
             accessibilityState={{ selected: focused }}
             style={s.item}
           >
-            <View>
+            <View style={[s.pill, focused && s.pillOn]}>
               <Icon
                 name={focused && item.activeIcon ? item.activeIcon : item.icon}
                 size={iconSize}
@@ -129,7 +129,6 @@ export function StudiaTabBar({
             >
               {item.label}
             </Text>
-            <View style={[s.dot, focused && s.dotOn]} />
           </Pressable>
         );
       })}
@@ -143,8 +142,8 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     paddingTop: SPACE.sm,
     paddingHorizontal: 2,
-    borderTopLeftRadius: RADIUS.xxl,
-    borderTopRightRadius: RADIUS.xxl,
+    borderTopLeftRadius: RADIUS.xxl + 4,
+    borderTopRightRadius: RADIUS.xxl + 4,
     ...SHADOW.bar,
   },
   item: {
@@ -159,17 +158,21 @@ const s = StyleSheet.create({
   },
   label: { color: C.muted, fontFamily: FONT.regular, maxWidth: "100%" },
   labelOn: { color: C.primary, fontFamily: FONT.semibold },
-  dot: {
-    width: 14,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: "transparent",
+  // The active tab sits on a soft lavender pill instead of an underline dot.
+  pill: {
+    position: "relative",
+    minWidth: 52,
+    height: 30,
+    paddingHorizontal: SPACE.md,
+    borderRadius: RADIUS.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  dotOn: { backgroundColor: C.primary },
+  pillOn: { backgroundColor: C.lavenderSoft },
   badge: {
     position: "absolute",
-    top: -4,
-    right: -8,
+    top: -3,
+    right: 2,
     minWidth: 15,
     height: 15,
     borderRadius: 8,

@@ -35,7 +35,7 @@ export const Chip = memo(function Chip({
       accessibilityState={{ selected, disabled: !!disabled }}
       style={({ pressed }) => [s.chip, compact && s.compact, selected && s.on, pressed && !disabled && s.pressed]}
     >
-      {icon ? <Icon name={icon} size="sm" color={selected ? C.white : C.primaryDark} /> : null}
+      {icon ? <Icon name={icon} size="sm" color={selected ? C.white : C.muted} /> : null}
       <Text style={[s.text, selected && s.textOn]} numberOfLines={1}>
         {label}
       </Text>
@@ -52,19 +52,19 @@ const s = StyleSheet.create({
     paddingHorizontal: SPACE.md + 2,
     paddingVertical: SPACE.sm,
     borderRadius: RADIUS.pill,
-    backgroundColor: C.lavenderSoft,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
   },
   // Chip bars: tighter, with the outline the Filters pill uses (forms keep the plain chip).
   compact: {
-    borderWidth: 1,
-    borderColor: C.lavender,
-    minHeight: 30,
+    minHeight: 32,
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.xs + 1,
     gap: SPACE.xs,
   },
   on: { backgroundColor: C.primary, borderColor: C.primary },
   pressed: { opacity: 0.9 },
-  text: { color: C.primaryDark, fontSize: 13, fontFamily: FONT.semibold },
+  text: { color: C.muted, fontSize: 13, fontFamily: FONT.semibold },
   textOn: { color: C.white },
 });

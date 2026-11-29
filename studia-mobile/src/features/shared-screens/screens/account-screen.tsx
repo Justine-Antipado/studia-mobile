@@ -9,14 +9,14 @@ import { displayName, tagLabel, useRoleUser } from "@/core/data/storage/session-
 import { signOut } from "@/core/logic/sign-out";
 import type { Role } from "@/core/types/role";
 import { Avatar } from "@/shared/components/ui/avatar";
-import { Badge } from "@/shared/components/ui/badge";
+import { HeroCard } from "@/shared/components/ui/hero-card";
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog";
 import { Icon } from "@/shared/components/ui/icon";
 import { ListRow } from "@/shared/components/ui/list-row";
 import { PageTitle } from "@/shared/components/ui/page-title";
 import { Screen } from "@/shared/components/ui/screen";
-import { C } from "@/shared/constants/studia-colors";
-import { RADIUS, SHADOW, SPACE, TYPE } from "@/shared/constants/tokens";
+import { C, OVERLAY } from "@/shared/constants/studia-colors";
+import { FONT, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 
 export function AccountScreen({ role }: { role: Role }) {
@@ -37,20 +37,22 @@ export function AccountScreen({ role }: { role: Role }) {
   return (
     <Screen role={role} scope={`${role}/account`}>
       <PageTitle title="Account" onBack={goBack} />
-      <View style={s.profileCard}>
-        <Avatar name={displayName(user)} uri={user.avatarUri} size={60} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={TYPE.h1} numberOfLines={2}>
+      <HeroCard style={s.profileCard}>
+        <View style={s.avatarRing}>
+          <Avatar name={displayName(user)} uri={user.avatarUri} size={64} />
+        </View>
+        <View style={s.profileText}>
+          <Text style={s.profileName} numberOfLines={2}>
             {displayName(user)}
           </Text>
-          <Text style={TYPE.muted} numberOfLines={1}>
+          <Text style={s.profileEmail} numberOfLines={1}>
             {user.email}
           </Text>
-          <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
-            <Badge label={tagLabel(user)} />
+          <View style={s.roleTag}>
+            <Text style={s.roleTagText}>{tagLabel(user)}</Text>
           </View>
         </View>
-      </View>
+      </HeroCard>
 
       <ListRow
         icon="person-outline"
@@ -102,15 +104,22 @@ export function AccountScreen({ role }: { role: Role }) {
 }
 
 const s = StyleSheet.create({
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    backgroundColor: C.white,
-    borderRadius: RADIUS.xxl,
-    padding: SPACE.lg,
-    ...SHADOW.card,
+  profileCard: { flexDirection: "row", alignItems: "center", gap: SPACE.lg },
+  avatarRing: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: OVERLAY.divider },
+  profileText: { flex: 1, gap: 2 },
+  profileName: { color: C.white, fontSize: 19, lineHeight: 26, fontFamily: FONT.bold, letterSpacing: -0.2 },
+  profileEmail: { color: OVERLAY.textSoft, fontSize: 12.5, lineHeight: 18, fontFamily: FONT.regular },
+  roleTag: {
+    alignSelf: "flex-start",
+    marginTop: SPACE.xs + 2,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    backgroundColor: OVERLAY.soft,
+    borderWidth: 1,
+    borderColor: OVERLAY.border,
   },
+  roleTagText: { color: C.white, fontSize: 11, lineHeight: 16, fontFamily: FONT.semibold },
   logoutCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -118,15 +127,17 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: RADIUS.xl,
     padding: SPACE.lg - 2,
+    borderWidth: 1,
+    borderColor: C.redTint,
     ...SHADOW.card,
   },
   logoutIcon: {
     width: 44,
     height: 44,
-    borderRadius: RADIUS.lg,
-    backgroundColor: `${C.red}1A`,
+    borderRadius: RADIUS.md,
+    backgroundColor: C.redTint,
     alignItems: "center",
     justifyContent: "center",
   },
-  logoutText: { color: C.red, fontSize: 15, fontFamily: "Poppins_700Bold" },
+  logoutText: { color: C.red, fontSize: 15, fontFamily: FONT.bold },
 });

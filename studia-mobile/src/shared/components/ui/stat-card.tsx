@@ -20,16 +20,17 @@ export const StatCard = memo(function StatCard({
   const c = tone ? TONES[tone] : null;
   const body = (
     <>
-      <Text style={[TYPE.muted, c ? { color: c.strong } : null]} numberOfLines={2}>
-        {label}
-      </Text>
-      <Text style={[s.value, c ? { color: c.fg } : null]} numberOfLines={1} adjustsFontSizeToFit>
+      <View style={[s.dot, { backgroundColor: c ? c.fg : C.primary }]} />
+      <Text style={[s.value, c ? { color: c.strong } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
+      </Text>
+      <Text style={[TYPE.muted, s.label, c ? { color: c.strong } : null]} numberOfLines={2}>
+        {label}
       </Text>
     </>
   );
 
-  if (!onPress) return <View style={[s.card, c ? { backgroundColor: c.bg } : null]}>{body}</View>;
+  if (!onPress) return <View style={[s.card, c ? { backgroundColor: c.bg, borderColor: c.border } : null]}>{body}</View>;
 
   return (
     <Pressable
@@ -38,7 +39,7 @@ export const StatCard = memo(function StatCard({
       accessibilityLabel={`${label}: ${value}`}
       style={({ pressed }) => [
         s.card,
-        c ? { backgroundColor: c.bg } : null,
+        c ? { backgroundColor: c.bg, borderColor: c.border } : null,
         pressed && s.pressed,
       ]}
     >
@@ -54,11 +55,16 @@ const s = StyleSheet.create({
     // wrap, so a large font scale pushes them onto a second line rather than off the edge.
     minWidth: 84,
     backgroundColor: C.white,
-    borderRadius: RADIUS.lg + 2,
-    paddingVertical: SPACE.md,
-    paddingHorizontal: SPACE.lg - 2,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: C.hairline,
+    paddingVertical: SPACE.md + 2,
+    paddingHorizontal: SPACE.md + 2,
+    gap: 2,
     ...SHADOW.card,
   },
-  value: { color: C.text, fontSize: 26, lineHeight: 34, fontFamily: FONT.bold },
+  dot: { width: 8, height: 8, borderRadius: 4, marginBottom: SPACE.xs },
+  label: { fontFamily: FONT.semibold },
+  value: { color: C.text, fontSize: 28, lineHeight: 36, fontFamily: FONT.bold, letterSpacing: -0.5 },
   pressed: { transform: [{ scale: 0.98 }] },
 });

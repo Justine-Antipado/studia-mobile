@@ -46,6 +46,6 @@ export const Avatar = memo(function Avatar({
 });
 
 const s = StyleSheet.create({
-  fallback: { backgroundColor: C.lavender, alignItems: "center", justifyContent: "center" },
+  fallback: { backgroundColor: C.lavenderSoft, borderWidth: 1, borderColor: C.lavender, alignItems: "center", justifyContent: "center" },
   text: { color: C.primaryDark, fontFamily: FONT.bold },
 });

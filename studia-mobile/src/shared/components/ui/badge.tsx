@@ -30,9 +30,9 @@ const s = StyleSheet.create({
   box: {
     alignSelf: "flex-start",
     borderWidth: 1,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACE.sm + 2,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACE.sm + 3,
     paddingVertical: 3,
   },
-  text: { fontSize: 11, lineHeight: 16, fontFamily: FONT.semibold },
+  text: { fontSize: 11, lineHeight: 16, fontFamily: FONT.semibold, letterSpacing: 0.1 },
 });

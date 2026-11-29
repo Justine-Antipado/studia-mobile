@@ -47,6 +47,8 @@ const s = StyleSheet.create({
     padding: SPACE.md,
     borderRadius: RADIUS.lg,
     backgroundColor: C.lavenderSoft,
+    borderLeftWidth: 3,
+    borderLeftColor: C.primary,
   },
   compact: { padding: SPACE.sm + 2, borderRadius: RADIUS.md },
   body: { flex: 1, gap: 2 },

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ActionButton, BottomSheet, ConfirmDialog, FormField, useToast } from "@/shared/components/ui";
 import { C, TONES, type Tone } from "@/shared/constants/studia-colors";
-import { FONT, SPACE, TYPE } from "@/shared/constants/tokens";
+import { FONT, SPACE, TYPE, RADIUS } from "@/shared/constants/tokens";
 import { toLocalIso } from "@/features/student/logic/format";
 import { DateHourRangeField } from "@/features/student/components/date-hour-range-field";
 import { useAddPlan, useDeleteBlock, useUpdatePlan } from "@/features/student/hooks/use-planner";
@@ -194,6 +194,6 @@ export function AddPlanSheet({
 
 const s = StyleSheet.create({
   priorityRow: { flexDirection: "row", gap: SPACE.sm },
-  priorityPill: { flex: 1, alignItems: "center", paddingVertical: SPACE.sm + 2, borderRadius: 999, borderWidth: 1 },
+  priorityPill: { flex: 1, alignItems: "center", paddingVertical: SPACE.sm + 2, borderRadius: RADIUS.pill, borderWidth: 1 },
   priorityText: { fontFamily: FONT.semibold, fontSize: 13 },
 });

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Badge, Card, FormField, Icon } from "@/shared/components/ui";
 import { C, type Tone } from "@/shared/constants/studia-colors";
-import { RADIUS, SPACE, TYPE } from "@/shared/constants/tokens";
+import { RADIUS, SPACE, TYPE, FONT } from "@/shared/constants/tokens";
 import type { QuizQuestion } from "@/features/student/types/student";
 
 type Props = {
@@ -120,5 +120,5 @@ const s = StyleSheet.create({
   optionWrong: { borderColor: C.red, backgroundColor: C.redTint },
   optionText: { flex: 1 },
   rationale: { marginTop: SPACE.md, gap: 4, paddingTop: SPACE.md, borderTopWidth: 1, borderTopColor: C.border },
-  answer: { fontFamily: "Poppins_600SemiBold" },
+  answer: { fontFamily: FONT.semibold },
 });

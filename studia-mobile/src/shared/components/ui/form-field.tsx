@@ -1,6 +1,6 @@
 // form-field.tsx — labelled text input with helper + error text. Used by every form.
 // Validation itself lives in each feature's logic/ folder, never inside this component.
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -29,6 +29,7 @@ export const FormField = forwardRef<TextInputInstance, FormFieldProps>(function 
   { label, error, helper, icon, required, containerStyle, multiline, style, ...rest },
   ref,
 ) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[s.wrap, containerStyle]}>
       <Text style={TYPE.label} numberOfLines={1}>
@@ -36,7 +37,7 @@ export const FormField = forwardRef<TextInputInstance, FormFieldProps>(function 
         {required ? <Text style={s.required}> *</Text> : null}
       </Text>
 
-      <View style={[s.box, multiline && s.boxMultiline, !!error && s.boxError]}>
+      <View style={[s.box, multiline && s.boxMultiline, focused && s.boxFocus, !!error && s.boxError]}>
         {icon ? <Icon name={icon} size="md" color={C.muted} /> : null}
         <TextInput
           ref={ref}
@@ -47,6 +48,14 @@ export const FormField = forwardRef<TextInputInstance, FormFieldProps>(function 
           accessibilityLabel={label}
           accessibilityHint={helper}
           {...rest}
+          onFocus={(e) => {
+            setFocused(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            rest.onBlur?.(e);
+          }}
         />
       </View>
 
@@ -70,7 +79,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE.sm + 2,
-    minHeight: MIN_TOUCH + 4,
+    minHeight: MIN_TOUCH + 6,
     paddingHorizontal: SPACE.lg - 2,
     backgroundColor: C.white,
     borderWidth: 1,
@@ -78,7 +87,8 @@ const s = StyleSheet.create({
     borderRadius: RADIUS.lg,
   },
   boxMultiline: { minHeight: 110, alignItems: "flex-start", paddingVertical: SPACE.md },
-  boxError: { borderColor: C.red },
+  boxFocus: { borderColor: C.primary, backgroundColor: C.white, borderWidth: 1.5 },
+  boxError: { borderColor: C.red, borderWidth: 1.5 },
   input: {
     flex: 1,
     paddingVertical: SPACE.sm + 2,

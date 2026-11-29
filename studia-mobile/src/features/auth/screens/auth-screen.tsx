@@ -52,7 +52,7 @@ import {
   type BannerType,
   type TextInputRef,
 } from "@/features/auth/components/auth-parts";
-import { C } from "@/shared/constants/studia-colors";
+import { C, OVERLAY } from "@/shared/constants/studia-colors";
 import {
   COURSES,
   DEPARTMENTS,
@@ -1050,7 +1050,7 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
@@ -1059,9 +1059,9 @@ const s = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: OVERLAY.medium,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    borderColor: OVERLAY.border,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 6,
@@ -1167,7 +1167,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: C.orange,
-    backgroundColor: "#FFF6EC",
+    backgroundColor: C.orangeTint,
   },
   devText: {
     color: C.orange,

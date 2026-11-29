@@ -3,30 +3,42 @@
 // semantic tone; never hard-code a hex value in a screen.
 
 export const C = {
-  primaryDark: "#3B288C",
-  primary: "#5B46B6",
-  lavender: "#D6CEFA",
-  lavenderSoft: "#ECE8FC",
+  primaryDark: "#2E1F7A",
+  primary: "#6247DB",
+  lavender: "#DCD5FB",
+  lavenderSoft: "#F0EDFE",
   white: "#FFFFFF",
-  surface: "#F4F5F9",
-  border: "#E2E4EC",
-  muted: "#6B7280",
-  text: "#1F2438",
-  green: "#38A169",
-  greenTint: "#DFF2E6",
-  red: "#E05252",
-  orange: "#ED8936",
-  blue: "#3B82F6",
-  gold: "#F59E0B",
+  /** App canvas: a cool off-white so white cards lift off it without heavy shadows. */
+  surface: "#F6F6FB",
+  /** Hairline around cards and inputs. */
+  border: "#E6E5F0",
+  /** Softer than border: dividers inside a card. */
+  hairline: "#EFEEF6",
+  muted: "#6A6F8C",
+  text: "#161A33",
+  green: "#12A87A",
+  greenTint: "#E2F7EF",
+  red: "#EE4B5E",
+  orange: "#F58B2A",
+  blue: "#3D7CF5",
+  gold: "#F5A515",
   // Solid tints. Use these instead of `${color}14` alpha hex: on Android a
   // translucent background + elevation renders a visible shadow rectangle
   // inside the card (the "box inside box" in the To Grade / Needs Grading cards).
-  orangeTint: "#FDF0E3",
-  redTint: "#FBE5E5",
-  blueTint: "#E3EDFE",
-  goldTint: "#FEF3D6",
+  orangeTint: "#FFF0E0",
+  redTint: "#FDE8EB",
+  blueTint: "#E7EFFF",
+  goldTint: "#FFF3D6",
   /** Pressed state of a destructive button. */
-  redPressed: "#C53030",
+  redPressed: "#C93447",
+} as const;
+
+/** Gradients (expo-linear-gradient `colors`). One place so the header, hero cards and buttons match. */
+export const GRADIENT = {
+  /** Header, profile card, hero banners. */
+  hero: [C.primaryDark, "#4B33C4", C.primary],
+  /** Primary buttons. */
+  button: ["#6D52EA", C.primary],
 } as const;
 
 /**
@@ -46,8 +58,14 @@ export const OVERLAY = {
   /** Icon tiles on a video / dark cover. */
   tile: "rgba(255,255,255,0.15)",
   /** Dim layer behind a dialog or bottom sheet (C.text at low alpha). */
-  scrim: "rgba(31,36,56,0.45)",
-  scrimStrong: "rgba(31,36,56,0.55)",
+  scrim: "rgba(22,26,51,0.45)",
+  scrimStrong: "rgba(22,26,51,0.55)",
+  /** Translucent white text on the hero gradient. */
+  textSoft: "rgba(255,255,255,0.82)",
+  /** Glow behind the mascot on the welcome screen. */
+  glow: "rgba(255,255,255,0.28)",
+  /** Divider line on the welcome screen. */
+  dividerStrong: "rgba(255,255,255,0.45)",
 } as const;
 
 /**
@@ -72,12 +90,12 @@ export const TONES: Record<
     fg: C.orange,
     strong: "#B45309",
     bg: C.orangeTint,
-    border: "#F7D9B8",
+    border: "#FADFC0",
   },
-  green: { fg: C.green, strong: "#276749", bg: C.greenTint, border: "#B7E0C6" },
-  red: { fg: C.red, strong: "#B42323", bg: C.redTint, border: "#F2BDBD" },
-  blue: { fg: C.blue, strong: "#1D4ED8", bg: C.blueTint, border: "#BFD5FB" },
-  gold: { fg: C.gold, strong: "#92400E", bg: C.goldTint, border: "#F8DD9E" },
+  green: { fg: C.green, strong: "#0B7A58", bg: C.greenTint, border: "#BDEBDA" },
+  red: { fg: C.red, strong: "#B42336", bg: C.redTint, border: "#F7C3CA" },
+  blue: { fg: C.blue, strong: "#1D4ED8", bg: C.blueTint, border: "#C4D7FB" },
+  gold: { fg: C.gold, strong: "#92400E", bg: C.goldTint, border: "#F8DFA3" },
 };
 
 /** Splash screen gradient: purple (top) -> white (bottom) */

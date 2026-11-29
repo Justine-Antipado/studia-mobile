@@ -7,11 +7,11 @@ import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { ActionButton, Badge, Icon, ListRow, ListState, PageTitle, HorizontalChipBar } from "@/shared/components/ui";
+import { ActionButton, Badge, HeroCard, Icon, ListRow, ListState, PageTitle, HorizontalChipBar } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
-import { C } from "@/shared/constants/studia-colors";
+import { C, OVERLAY, TONES } from "@/shared/constants/studia-colors";
 import type { Tone } from "@/shared/constants/studia-colors";
-import { SPACE } from "@/shared/constants/tokens";
+import { FONT, RADIUS, SPACE } from "@/shared/constants/tokens";
 import { timeAgo } from "@/features/instructor/logic/format";
 import { useQuizzes } from "@/features/instructor/hooks/use-quizzes";
 import { usePendingAssignmentWork } from "@/features/instructor/hooks/use-assignment-submissions";
@@ -69,7 +69,7 @@ export default function InstructorAssessmentsScreen() {
 
       {tab === "Quizzes" ? (
         <View style={{ gap: SPACE.lg }}>
-          <View style={s.banner}>
+          <HeroCard>
             <View style={s.badge}>
               <Icon name="sparkles" size="xs" color={C.white} />
               <Text style={s.badgeText}>AI Quiz Synthesizer</Text>
@@ -77,7 +77,7 @@ export default function InstructorAssessmentsScreen() {
             <Text style={s.bannerTitle}>Generate a quiz from a lesson</Text>
             <Text style={s.bannerSub}>Pick a topic, question count and difficulty</Text>
             <ActionButton label="Start synthesizer" variant="secondary" onPress={() => router.push("/instructor/ai-quiz")} />
-          </View>
+          </HeroCard>
 
           <ActionButton label="Create Quiz Manually" icon="add" onPress={() => router.push("/instructor/create-quiz")} />
 
@@ -124,8 +124,8 @@ export default function InstructorAssessmentsScreen() {
               <ListRow
                 key={x.key}
                 icon={x.kind === "quiz" ? "help-circle-outline" : "document-text-outline"}
-                iconBg="#FDF0E3"
-                iconColor={C.orange}
+                iconBg={TONES.orange.bg}
+                iconColor={TONES.orange.fg}
                 eyebrow={x.eyebrow}
                 title={x.studentName}
                 subtitle={`${x.kind === "quiz" ? "Quiz" : "Assignment"} · Submitted ${timeAgo(x.submittedAt)}`}
@@ -140,9 +140,8 @@ export default function InstructorAssessmentsScreen() {
 }
 
 const s = StyleSheet.create({
-  banner: { backgroundColor: C.primaryDark, borderRadius: 22, padding: 18, gap: 10 },
-  badge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.16)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  badgeText: { color: C.white, fontSize: 11, fontFamily: "Poppins_600SemiBold" },
-  bannerTitle: { color: C.white, fontSize: 18, fontFamily: "Poppins_700Bold" },
-  bannerSub: { color: C.lavender, fontSize: 12.5, fontFamily: "Poppins_400Regular", marginBottom: 4 },
+  badge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: OVERLAY.soft, paddingHorizontal: SPACE.md, paddingVertical: SPACE.xs, borderRadius: RADIUS.pill },
+  badgeText: { color: C.white, fontSize: 11, fontFamily: FONT.semibold },
+  bannerTitle: { color: C.white, fontSize: 19, lineHeight: 26, fontFamily: FONT.bold, letterSpacing: -0.2 },
+  bannerSub: { color: OVERLAY.textSoft, fontSize: 12.5, fontFamily: FONT.regular, marginBottom: SPACE.xs },
 });

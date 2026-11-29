@@ -3,7 +3,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/shared/components/ui";
-import { C } from "@/shared/constants/studia-colors";
+import { C, OVERLAY } from "@/shared/constants/studia-colors";
 import { RADIUS, SPACE, TYPE } from "@/shared/constants/tokens";
 import { dayLabel } from "@/features/student/logic/format";
 
@@ -46,17 +46,17 @@ export const PriorityTaskCard = memo(function PriorityTaskCard({
 });
 
 const s = StyleSheet.create({
-  card: { width: 160, borderRadius: RADIUS.xl, padding: SPACE.lg - 2, gap: SPACE.xs + 2 },
+  card: { width: 168, borderRadius: RADIUS.xl, padding: SPACE.lg, gap: SPACE.xs + 2 },
   iconTile: {
     width: 34,
     height: 34,
     borderRadius: RADIUS.md,
-    backgroundColor: "rgba(255,255,255,0.22)",
+    backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: SPACE.xs,
   },
-  date: { ...TYPE.caption, color: "rgba(255,255,255,0.85)" },
+  date: { ...TYPE.caption, color: OVERLAY.textSoft },
   title: { ...TYPE.h3, color: C.white },
-  notes: { ...TYPE.caption, color: "rgba(255,255,255,0.85)" },
+  notes: { ...TYPE.caption, color: OVERLAY.textSoft },
 });

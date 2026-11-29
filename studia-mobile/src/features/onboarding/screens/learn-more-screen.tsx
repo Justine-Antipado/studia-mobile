@@ -17,7 +17,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import { C } from "@/shared/constants/studia-colors";
+import { C, OVERLAY } from "@/shared/constants/studia-colors";
 
 const studiaLogo = require("@/assets/images/studia-mobile-logo.png");
 const omsuLogo = require("@/assets/images/omsc.logo.png");
@@ -320,16 +320,16 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
   },
   logoRing: {
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: OVERLAY.medium,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    borderColor: OVERLAY.border,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
@@ -363,9 +363,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: OVERLAY.medium,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: OVERLAY.borderSoft,
   },
   chipText: {
     color: C.white,

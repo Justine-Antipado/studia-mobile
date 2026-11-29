@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { Badge, Card, EmptyState, ListRow, ListState, PageTitle, QuickAction, Reveal, SectionHeader, StatCard } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { TONES } from "@/shared/constants/studia-colors";
+import { accentTone } from "@/shared/utils/accent";
 import { SPACE } from "@/shared/constants/tokens";
 import { displayName, tagLabel, useRoleUser } from "@/core/data/storage/session-store";
 import { greeting, plural, timeAgo } from "@/features/instructor/logic/format";
@@ -55,8 +56,8 @@ export default function InstructorHomeScreen() {
       <View style={s.page}>
         <Reveal index={0}>
           <PageTitle
+            eyebrow={greeting()}
             title={displayName(user)}
-            subtitle={greeting()}
             trailing={<Badge label={tagLabel(user)} />}
           />
         </Reveal>
@@ -124,6 +125,8 @@ export default function InstructorHomeScreen() {
                     <ListRow
                       key={c.id}
                       icon="book-outline"
+                      iconBg={TONES[accentTone(c.code)].bg}
+                      iconColor={TONES[accentTone(c.code)].fg}
                       eyebrow={`${c.code} · ${c.section}`}
                       title={c.title}
                       subtitle={plural(c.studentCount, "student")}

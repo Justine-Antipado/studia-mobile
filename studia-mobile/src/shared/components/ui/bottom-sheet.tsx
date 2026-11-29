@@ -60,7 +60,7 @@ export function BottomSheet({
               accessibilityLabel="Close"
               style={s.close}
             >
-              <Icon name="close" size="lg" color={C.primaryDark} />
+              <Icon name="close" size="md" color={C.text} />
             </Pressable>
           </View>
 
@@ -87,17 +87,17 @@ const s = StyleSheet.create({
   sheet: {
     maxHeight: "85%",
     backgroundColor: C.white,
-    borderTopLeftRadius: RADIUS.xxl + 6,
-    borderTopRightRadius: RADIUS.xxl + 6,
+    borderTopLeftRadius: RADIUS.xxl + 8,
+    borderTopRightRadius: RADIUS.xxl + 8,
     paddingHorizontal: SPACE.xl - 6,
     paddingTop: SPACE.md,
   },
   grabber: {
     alignSelf: "center",
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: C.lavender,
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: C.border,
     marginBottom: SPACE.md,
   },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
@@ -106,7 +106,7 @@ const s = StyleSheet.create({
     width: MIN_TOUCH - 8,
     height: MIN_TOUCH - 8,
     borderRadius: RADIUS.pill,
-    backgroundColor: C.lavenderSoft,
+    backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",
   },

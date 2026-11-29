@@ -43,10 +43,10 @@ export const QuickAction = memo(function QuickAction({
 const s = StyleSheet.create({
   wrap: { alignItems: "center", gap: SPACE.xs + 2 },
   label: {
-    color: C.muted,
+    color: C.text,
     fontSize: 11.5,
     lineHeight: 15,
     textAlign: "center",
-    fontFamily: FONT.regular,
+    fontFamily: FONT.semibold,
   },
 });

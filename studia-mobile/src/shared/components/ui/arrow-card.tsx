@@ -46,7 +46,7 @@ export const ArrowCard = memo(function ArrowCard({
     >
       <View style={s.row}>
         <View style={s.body}>{children}</View>
-        {trailing ?? <Icon name="chevron-forward" size="md" color={C.muted} />}
+        {trailing ?? <Icon name="chevron-forward" size="md" color={C.lavender} />}
       </View>
     </Card>
   );

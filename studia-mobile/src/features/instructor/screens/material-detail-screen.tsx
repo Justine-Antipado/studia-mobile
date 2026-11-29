@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { ActionButton, ActionMenu, AiTag, Badge, Card, ConfirmDialog, FormField, IconTile, ListState, PageTitle, VideoLinkCard, useToast } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { C, OVERLAY } from "@/shared/constants/studia-colors";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { SPACE, TYPE, FONT, RADIUS } from "@/shared/constants/tokens";
 import { useRouteIds } from "@/core/logic/route-params";
 import { useOpenFile } from "@/features/shared-screens/hooks/use-open-file";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
@@ -155,7 +155,7 @@ export default function MaterialDetailScreen() {
 }
 
 const s = StyleSheet.create({
-  placeholder: { height: 185, backgroundColor: C.primaryDark, borderRadius: 20, alignItems: "center", justifyContent: "center", gap: SPACE.sm },
-  placeholderText: { color: C.white, fontFamily: "Poppins_600SemiBold", fontSize: 13 },
+  placeholder: { height: 185, backgroundColor: C.primaryDark, borderRadius: RADIUS.xl, alignItems: "center", justifyContent: "center", gap: SPACE.sm },
+  placeholderText: { color: C.white, fontFamily: FONT.semibold, fontSize: 13 },
   transcriptLine: { flexDirection: "row", gap: SPACE.sm + 2, paddingVertical: 6 },
 });

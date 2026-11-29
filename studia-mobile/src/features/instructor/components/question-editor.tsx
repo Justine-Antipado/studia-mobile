@@ -12,7 +12,7 @@ import {
   type DropdownOption,
 } from "@/shared/components/ui";
 import { C } from "@/shared/constants/studia-colors";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { SPACE, TYPE, RADIUS } from "@/shared/constants/tokens";
 import { ESSAY_DEFAULT_POINTS, OPTION_LABELS } from "@/features/instructor/logic/quiz-validation";
 import type { BloomLevel, Difficulty, QuizQuestion, QuizQuestionType } from "@/features/instructor/types/instructor";
 
@@ -143,7 +143,7 @@ function QuestionEditorBase({ index, question, canRemove, onChange, onRemove }: 
 export const QuestionEditor = memo(QuestionEditorBase);
 
 const s = StyleSheet.create({
-  box: { gap: SPACE.md, padding: SPACE.lg - 2, borderRadius: 18, borderWidth: 1, borderColor: C.border, backgroundColor: C.white },
+  box: { gap: SPACE.md, padding: SPACE.lg - 2, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: C.border, backgroundColor: C.white },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm },
   optRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACE.sm },
   radio: { width: 40, height: 48, alignItems: "center", justifyContent: "center" },

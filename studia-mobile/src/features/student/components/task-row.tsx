@@ -51,6 +51,8 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: RADIUS.xl,
     padding: SPACE.lg - 2,
+    borderWidth: 1,
+    borderColor: C.hairline,
     ...SHADOW.card,
   },
   check: {

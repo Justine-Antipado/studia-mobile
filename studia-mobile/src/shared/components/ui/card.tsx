@@ -49,8 +49,9 @@ export function Card({
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: C.white, borderRadius: RADIUS.xl },
-  padded: { padding: SPACE.lg - 2 },
-  flat: { borderWidth: 1, borderColor: C.border },
+  // Hairline + soft shadow: the border keeps the edge crisp where the shadow is faint.
+  card: { backgroundColor: C.white, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: C.hairline },
+  padded: { padding: SPACE.lg },
+  flat: { borderColor: C.border },
   pressed: { transform: [{ scale: 0.985 }] },
 });

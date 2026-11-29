@@ -82,8 +82,8 @@ export default function StudentHome() {
       <View style={s.page}>
         <Reveal index={0}>
           <PageTitle
+            eyebrow={greeting()}
             title={displayName(user)}
-            subtitle={greeting()}
             trailing={<Badge label={tagLabel(user)} />}
           />
         </Reveal>
