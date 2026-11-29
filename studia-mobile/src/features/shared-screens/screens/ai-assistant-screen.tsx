@@ -2,21 +2,25 @@
 // The dropdown picks what the chat is about: no class (general study chat) or one class, which the
 // server answers from that class's lessons only. A PDF or image can be attached either way.
 // Replies come from studia-api (ai-chat-repository); the AI key never ships in the app.
+// The header's clock opens the chat history (past conversations, reopen or delete); the pencil
+// starts a new conversation in the current class.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useUser } from "@/core/data/storage/session-store";
 import type { Role } from "@/core/types/role";
 import { AiChatComposer } from "@/features/shared-screens/components/ai-chat-composer";
+import { AiChatHistorySheet } from "@/features/shared-screens/components/ai-chat-history-sheet";
 import { AiChatThread } from "@/features/shared-screens/components/ai-chat-thread";
+import { aiChatRepository, type ChatSession } from "@/features/shared-screens/data/ai-chat-repository";
 import { pickChatAttachment } from "@/features/shared-screens/logic/ai-attachment";
-import { useAiChat } from "@/features/shared-screens/logic/ai-chat-store";
+import { closeAiSession, openAiSession, useAiChat } from "@/features/shared-screens/logic/ai-chat-store";
 import { CustomDropdown, type DropdownOption } from "@/shared/components/ui/dropdown";
 import { Icon } from "@/shared/components/ui/icon";
 import { Screen } from "@/shared/components/ui/screen";
 import { useToast } from "@/shared/components/ui/toast";
 import { C } from "@/shared/constants/studia-colors";
-import { SPACE, TYPE } from "@/shared/constants/tokens";
+import { BUTTON, HIT_SLOP, SPACE, TYPE } from "@/shared/constants/tokens";
 
 const GENERAL = "~general";
 
@@ -30,18 +34,61 @@ export function AiAssistantScreen({
 }) {
   const owner = useUser()?.email ?? "";
   const [selected, setSelected] = useState<string>(GENERAL);
-  // A class that is gone (left, archived) falls back to general; a list that is still loading does not.
-  const gone = !!classes && !classes.some((c) => c.value === selected);
+  // An archived class the user is still in: not in `classes`, but one of its conversations was
+  // reopened from the history, so it joins the dropdown (the server still answers for it).
+  const [extraClass, setExtraClass] = useState<DropdownOption<string> | null>(null);
+  const allClasses = useMemo(
+    () => (classes && extraClass && !classes.some((c) => c.value === extraClass.value) ? [...classes, extraClass] : classes),
+    [classes, extraClass],
+  );
+  // A class that is gone (left) falls back to general; a list that is still loading does not.
+  const gone = !!allClasses && !allClasses.some((c) => c.value === selected);
   const classId = selected === GENERAL || gone ? null : selected;
   const options = useMemo<DropdownOption<string>[]>(
-    () => [{ value: GENERAL, label: "No class (general)" }, ...(classes ?? [])],
-    [classes],
+    () => [{ value: GENERAL, label: "No class (general)" }, ...(allClasses ?? [])],
+    [allClasses],
   );
 
-  const { messages, sending, file, send: sendMessage, attach, removeFile } = useAiChat(owner, classId);
+  const { messages, sending, file, threadId, send: sendMessage, attach, removeFile, startNew } = useAiChat(
+    owner,
+    classId,
+  );
   const [input, setInput] = useState("");
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const toast = useToast();
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const activeId = threadId ? `${classId ?? GENERAL}:${threadId}` : null;
+
+  const newChat = useCallback(() => {
+    if (startNew()) setInput("");
+  }, [startNew]);
+
+  const openSession = useCallback(
+    async (session: ChatSession) => {
+      if (session.id === activeId) return setHistoryOpen(false);
+      setOpeningId(session.id);
+      const res = await aiChatRepository.loadSession(session.id);
+      setOpeningId(null);
+      if (!res.ok) return toast.show(res.error.message, { tone: "red" });
+      if (!openAiSession(owner, session.classId, session.threadId, res.value.messages, res.value.filePath)) {
+        return toast.show("Wait for the current reply to finish first.", { tone: "red" });
+      }
+      if (session.classId && !classes?.some((c) => c.value === session.classId)) {
+        setExtraClass({ value: session.classId, label: session.classLabel ?? "Class" });
+      }
+      setSelected(session.classId ?? GENERAL);
+      setInput("");
+      setHistoryOpen(false);
+    },
+    [activeId, owner, toast, classes],
+  );
+
+  const sessionDeleted = useCallback(
+    (session: ChatSession) => closeAiSession(owner, session.classId, session.threadId),
+    [owner],
+  );
 
   // Keyboard avoidance now comes from Screen (KeyboardAvoidingView, "padding" on both platforms):
   // the old manual measureInWindow/screenY padding double-counted or read 0 under Android
@@ -78,7 +125,26 @@ export function AiAssistantScreen({
           <View style={s.avatar}>
             <Icon name="sparkles" size="md" color={C.white} />
           </View>
-          <Text style={TYPE.h2}>STUDIA AI</Text>
+          <Text style={[TYPE.h2, s.title]}>STUDIA AI</Text>
+          <Pressable
+            onPress={() => setHistoryOpen(true)}
+            hitSlop={HIT_SLOP}
+            style={s.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Chat history"
+          >
+            <Icon name="time-outline" size="lg" color={C.primaryDark} />
+          </Pressable>
+          <Pressable
+            onPress={newChat}
+            disabled={sending || messages.length === 0}
+            hitSlop={HIT_SLOP}
+            style={s.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel="New chat"
+          >
+            <Icon name="create-outline" size="lg" color={sending || messages.length === 0 ? C.muted : C.primaryDark} />
+          </Pressable>
         </View>
         <View style={s.picker}>
           {/* The full-width "field" box, so its length does not change with the chosen name. */}
@@ -101,6 +167,14 @@ export function AiAssistantScreen({
           disabled={sending}
         />
       </View>
+      <AiChatHistorySheet
+        visible={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        activeId={activeId}
+        openingId={openingId}
+        onOpen={openSession}
+        onDeleted={sessionDeleted}
+      />
     </Screen>
   );
 }
@@ -109,6 +183,15 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   fixed: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
   header: { flexDirection: "row", alignItems: "center", gap: SPACE.md, paddingBottom: SPACE.sm + 2 },
+  title: { flex: 1 },
+  headerBtn: {
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
+    backgroundColor: C.lavenderSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   avatar: {
     width: 40,
     height: 40,

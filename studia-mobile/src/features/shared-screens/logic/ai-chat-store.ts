@@ -1,10 +1,13 @@
 // ai-chat-store.ts — the open conversations for this run of the app: the general one and one per
 // class. Kept outside the screen so switching the class dropdown back and forth loses nothing, and a
-// reply that arrives meanwhile lands in the conversation that asked.
+// reply that arrives meanwhile lands in the conversation that asked. Past conversations live on the
+// server (ai_chat_messages); the history sheet reopens one here with openAiSession.
 import { useCallback, useSyncExternalStore } from "react";
 
+import { queryCache } from "@/core/data/cache/query-cache";
 import type { ChatMessage } from "@/features/shared-screens/components/ai-chat-thread";
 import { aiChatRepository } from "@/features/shared-screens/data/ai-chat-repository";
+import { AI_SESSIONS_KEY } from "@/features/shared-screens/hooks/use-ai-sessions";
 import type { ChatAttachment } from "@/features/shared-screens/logic/ai-attachment";
 
 /** A file waiting in the composer; `path` is set once uploaded. */
@@ -86,18 +89,67 @@ async function send(key: string, classId: string | null, typed: string): Promise
     message: text,
     filePath: path ?? current.sentPath,
     followUp: !file,
+    fileName: file?.name,
   });
   if (!res.ok) return answer(false, res.error.message, { file: file ? { ...file, path } : null });
   if (path && current.sentPath) void aiChatRepository.discard(current.sentPath);
   answer(true, res.value.reply, { threadId: res.value.threadId, sentPath: path ?? current.sentPath });
+  // The history list now has a new conversation, or this one moved to the top.
+  queryCache.invalidate(AI_SESSIONS_KEY);
+}
+
+const chatKey = (owner: string, classId: string | null) => `${owner}:${classId ?? "~general"}`;
+
+/**
+ * Replaces the open conversation of that class with `next` (empty = a new chat). Refused while a
+ * reply is on its way, so the reply cannot land in the wrong conversation. An upload that was never
+ * sent is removed; the files already sent stay, they belong to the saved conversation (the server
+ * prunes old ones, and deleting the conversation removes them).
+ */
+function replace(key: string, next: Chat): boolean {
+  const current = read(key);
+  if (current.sending) return false;
+  if (current.file?.path) void aiChatRepository.discard(current.file.path);
+  update(key, () => next);
+  return true;
+}
+
+/**
+ * Shows a past conversation (from the history list) so the user can read and continue it.
+ * `filePath` is the last file sent in it: follow-up questions can still ask about it.
+ */
+export function openAiSession(
+  owner: string,
+  classId: string | null,
+  threadId: string,
+  messages: ChatMessage[],
+  filePath: string | null,
+): boolean {
+  return replace(chatKey(owner, classId), { ...EMPTY, threadId, messages, sentPath: filePath });
+}
+
+/** A deleted conversation that is open on screen is closed too. */
+export function closeAiSession(owner: string, classId: string | null, threadId: string): void {
+  const key = chatKey(owner, classId);
+  if (read(key).threadId === threadId) replace(key, EMPTY);
 }
 
 /** `owner` keeps one account's conversation from showing to the next one on the same phone. */
 export function useAiChat(owner: string, classId: string | null) {
-  const key = `${owner}:${classId ?? "~general"}`;
+  const key = chatKey(owner, classId);
   const chat = useSyncExternalStore(subscribe, () => read(key));
   const sendMessage = useCallback((text: string) => send(key, classId, text), [key, classId]);
   const attach = useCallback((file: ChatAttachment) => setFile(key, file), [key]);
   const removeFile = useCallback(() => setFile(key, null), [key]);
-  return { messages: chat.messages, sending: chat.sending, file: chat.file, send: sendMessage, attach, removeFile };
+  const startNew = useCallback(() => replace(key, EMPTY), [key]);
+  return {
+    messages: chat.messages,
+    sending: chat.sending,
+    file: chat.file,
+    threadId: chat.threadId,
+    send: sendMessage,
+    attach,
+    removeFile,
+    startNew,
+  };
 }

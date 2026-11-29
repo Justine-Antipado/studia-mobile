@@ -43,6 +43,8 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          file_name: string | null
+          file_path: string | null
           id: string
           sender: Database["public"]["Enums"]["chat_sender"]
           thread_id: string
@@ -51,6 +53,8 @@ export type Database = {
         Insert: {
           body: string
           created_at?: string
+          file_name?: string | null
+          file_path?: string | null
           id?: string
           sender: Database["public"]["Enums"]["chat_sender"]
           thread_id: string
@@ -59,6 +63,8 @@ export type Database = {
         Update: {
           body?: string
           created_at?: string
+          file_name?: string | null
+          file_path?: string | null
           id?: string
           sender?: Database["public"]["Enums"]["chat_sender"]
           thread_id?: string

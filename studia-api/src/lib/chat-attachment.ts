@@ -8,8 +8,12 @@ import { ApiError } from "./http.js";
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const BUCKET = "submissions";
-/** Uploads kept per user; older ones are removed so the chat cannot fill the storage quota. */
-const KEEP_FILES = 5;
+/**
+ * Files kept per user: the one being sent plus the latest file of each of the most recent
+ * conversations that had one (so a reopened conversation can still ask about it). Everything else
+ * in the folder is removed so the chat cannot fill the storage quota.
+ */
+const KEEP_FILES = 15;
 
 export type Attachment = { mimeType: "application/pdf" | "image/jpeg" | "image/png"; data: string };
 
@@ -42,11 +46,24 @@ export async function loadAttachment(db: Db, userId: string, path: string): Prom
 async function prune(db: Db, userId: string, current: string): Promise<void> {
   try {
     const folder = `${userId}/ai`;
+    const refs = await db
+      .from("ai_chat_messages")
+      .select("thread_id, file_path")
+      .eq("user_id", userId)
+      .not("file_path", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (refs.error) return; // without the references, removing anything could break a saved conversation
+    const keep = new Set([current]);
+    const threads = new Set<string>();
+    for (const r of refs.data ?? []) {
+      if (keep.size >= KEEP_FILES) break;
+      if (threads.has(r.thread_id)) continue; // only the latest file of a conversation is asked about again
+      threads.add(r.thread_id);
+      keep.add(r.file_path as string);
+    }
     const { data } = await db.storage.from(BUCKET).list(folder, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-    const old = (data ?? [])
-      .map((f) => `${folder}/${f.name}`)
-      .filter((p) => p !== current)
-      .slice(KEEP_FILES - 1);
+    const old = (data ?? []).map((f) => `${folder}/${f.name}`).filter((p) => !keep.has(p));
     if (old.length) await db.storage.from(BUCKET).remove(old);
   } catch {
     // the next upload tries again

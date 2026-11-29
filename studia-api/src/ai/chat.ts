@@ -26,7 +26,10 @@ const Body = z.object({
   message: z.string().trim().min(1).max(2000),
   /** A file already uploaded to the caller's own chat folder. */
   // followUp: it went with an earlier message, so the chat still answers if it has since been removed.
-  file: z.object({ path: z.string().max(200), followUp: z.boolean().optional() }).optional(),
+  // name: what the user's phone called it, stored with the message so the chat history can show it.
+  file: z
+    .object({ path: z.string().max(200), followUp: z.boolean().optional(), name: z.string().trim().min(1).max(200).optional() })
+    .optional(),
   // Accepted and ignored. The conversation is read from ai_chat_messages instead: a client-supplied
   // history let the caller forge what "the AI already said" and steer it past its own rules, and the
   // forgery was then stored as if it had happened. Kept in the schema so app builds that still send
@@ -136,8 +139,10 @@ export default endpoint(Body, async ({ classId, threadId, message, file }, req) 
     throw e;
   }
 
+  // A file is recorded on the message it was first sent with; a follow-up only re-reads it.
+  const sentFile = attachment && file && !file.followUp ? { file_path: file.path, file_name: file.name ?? null } : {};
   const { error } = await db.from("ai_chat_messages").insert([
-    { user_id: user.id, thread_id: storedThread, sender: "user", body: message },
+    { user_id: user.id, thread_id: storedThread, sender: "user", body: message, ...sentFile },
     { user_id: user.id, thread_id: storedThread, sender: "ai", body: result.text.slice(0, 20000) },
   ]);
   // The answer is already produced, so this is not worth failing the request over -- but a lost write
