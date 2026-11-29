@@ -3,7 +3,6 @@
 // pull-to-refresh, centered max-width content on tablets, and an ErrorBoundary around the body.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   View,
@@ -11,6 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { queryCache } from "@/core/data/cache/query-cache";
