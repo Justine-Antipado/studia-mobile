@@ -13,7 +13,8 @@ import { usePersistedValue } from "@/core/data/storage/persisted-value";
 import { useUser } from "@/core/data/storage/session-store";
 import { HOME_ROUTE } from "@/core/logic/use-role-guard";
 import { AppButton } from "@/shared/components/ui/app-button";
-import { C, SPLASH_GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
+import { C, GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
+import { FONT, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
 
 const BUILDING = require("@/assets/images/omsu.jpg");
 const LOGO = require("@/assets/images/omsc.logo.png");
@@ -56,34 +57,28 @@ export default function WelcomeScreen() {
     <View style={s.root}>
       <StatusBar style="light" />
 
-      {/* Layer 1: building photo (decorative) */}
+      {/* Layer 1: brand gradient */}
+      <LinearGradient
+        colors={GRADIENT.hero}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* Layer 2: the campus photo, faint, so the screen keeps its place identity */}
       <Image
         source={BUILDING}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, s.photo]}
         contentFit="cover"
         priority="high"
         accessible={false}
       />
-
-      {/* Layer 2: gradient overlay */}
-      <LinearGradient
-        colors={[...SPLASH_GRADIENT.colors]}
-        locations={[...SPLASH_GRADIENT.locations]}
-        style={StyleSheet.absoluteFill}
-      />
+      <View pointerEvents="none" style={s.glowTop} />
 
       {/* Layer 3: content */}
-      <View
-        style={[
-          s.safe,
-          {
-            paddingTop: insets.top,
-            paddingBottom: Math.max(insets.bottom, 16) + 8,
-          },
-        ]}
-      >
-        <View style={[s.hero, { marginTop: compact ? 16 : 44 }]}>
-          <View style={s.logoRow}>
+      <View style={[s.safe, { paddingTop: insets.top }]}>
+        <View style={[s.hero, { marginTop: compact ? 12 : 32 }]}>
+          <View style={s.logoPill}>
             <Image
               source={LOGO}
               style={{ width: logoSize, height: logoSize }}
@@ -98,8 +93,7 @@ export default function WelcomeScreen() {
               alt="Studia logo"
             />
           </View>
-          <Text style={[s.title, compact && s.titleCompact]}>OMSU</Text>
-          <Text style={[s.subtitle, compact && s.subtitleCompact]}>AI-LMS</Text>
+          <Text style={[s.title, compact && s.titleCompact]}>OMSU AI-LMS</Text>
           <Text style={s.tagline}>
             AI-Powered Mobile Learning{"\n"}Management System
           </Text>
@@ -110,13 +104,12 @@ export default function WelcomeScreen() {
             style={[
               s.mascotGlow,
               {
-                width: mascotSize * 0.88,
-                height: mascotSize * 0.88,
-                borderRadius: mascotSize * 0.44,
+                width: mascotSize * 0.9,
+                height: mascotSize * 0.9,
+                borderRadius: mascotSize * 0.45,
               },
             ]}
           />
-          {/* Lumiliit kapag maliit ang espasyo, hindi lalampas sa mascotSize */}
           <Image
             source={MASCOT}
             style={{ height: "100%", maxHeight: mascotSize, aspectRatio: 1 }}
@@ -124,72 +117,80 @@ export default function WelcomeScreen() {
             alt="Studia mascot"
           />
         </View>
+      </View>
 
-        <View style={s.actions}>
-          <AppButton label="Get Started" onPress={handleGetStarted} />
-          <AppButton
-            label="Learn More"
-            variant="secondary"
-            onPress={handleLearnMore}
-          />
-        </View>
+      {/* Bottom sheet with the two actions */}
+      <View style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) + SPACE.sm }]}>
+        <View style={s.grabber} />
+        <AppButton label="Get Started" onPress={handleGetStarted} />
+        <AppButton label="Learn More" variant="secondary" onPress={handleLearnMore} />
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.white },
-  safe: { flex: 1, paddingHorizontal: 24 },
+  root: { flex: 1, backgroundColor: C.primaryDark },
+  photo: { opacity: 0.14 },
+  glowTop: {
+    position: "absolute",
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: OVERLAY.medium,
+    top: -110,
+    right: -90,
+  },
+  safe: { flex: 1, paddingHorizontal: SPACE.xl },
 
-  hero: { alignItems: "center", gap: 4 },
-  logoRow: {
+  hero: { alignItems: "center", gap: SPACE.xs },
+  logoPill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 14,
-    marginBottom: 14,
+    gap: SPACE.md,
+    paddingVertical: SPACE.sm,
+    paddingHorizontal: SPACE.lg,
+    marginBottom: SPACE.md,
+    borderRadius: RADIUS.pill,
+    backgroundColor: OVERLAY.soft,
+    borderWidth: 1,
+    borderColor: OVERLAY.border,
   },
-  logoDivider: {
-    width: 2,
-    height: 52,
-    borderRadius: 2,
-    backgroundColor: OVERLAY.dividerStrong,
-  },
+  logoDivider: { width: 1.5, height: 36, borderRadius: 1, backgroundColor: OVERLAY.dividerStrong },
   title: {
     color: C.white,
-    fontSize: 44,
-    lineHeight: 58,
-    fontFamily: "Poppins_700Bold",
-    letterSpacing: 1,
+    fontSize: 34,
+    lineHeight: 44,
+    fontFamily: FONT.bold,
+    letterSpacing: -0.5,
   },
-  titleCompact: { fontSize: 36, lineHeight: 48 },
-  subtitle: {
-    color: C.white,
-    fontSize: 28,
-    lineHeight: 38,
-    fontFamily: "Poppins_700Bold",
-  },
-  subtitleCompact: { fontSize: 24, lineHeight: 32 },
+  titleCompact: { fontSize: 28, lineHeight: 36 },
   tagline: {
-    color: C.white,
-    fontSize: 12,
-    lineHeight: 18,
+    color: OVERLAY.textSoft,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: "center",
-    marginTop: 5,
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
   },
 
-  mascotWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-  },
-  mascotGlow: {
-    position: "absolute",
-    backgroundColor: OVERLAY.glow,
-  },
+  mascotWrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: SPACE.sm },
+  mascotGlow: { position: "absolute", backgroundColor: OVERLAY.medium },
 
-  actions: { gap: 12 },
+  panel: {
+    gap: SPACE.md,
+    paddingTop: SPACE.md,
+    paddingHorizontal: SPACE.xl,
+    backgroundColor: C.white,
+    borderTopLeftRadius: RADIUS.xxl + 8,
+    borderTopRightRadius: RADIUS.xxl + 8,
+    ...SHADOW.bar,
+  },
+  grabber: {
+    alignSelf: "center",
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: C.border,
+    marginBottom: SPACE.xs,
+  },
 });

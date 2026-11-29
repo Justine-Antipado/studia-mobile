@@ -23,6 +23,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { FONT, RADIUS } from "@/shared/constants/tokens";
 import { C } from "@/shared/constants/studia-colors";
 import { PASSWORD_RULES, passwordScore } from "@/features/auth/logic/auth-validation";
 
@@ -527,30 +528,30 @@ const s = StyleSheet.create({
     color: C.white,
     fontSize: 13,
     lineHeight: 19,
-    fontFamily: "Poppins_600SemiBold",
+    fontFamily: FONT.semibold,
   },
 
   fieldWrap: { gap: 6 },
-  label: { color: C.text, fontSize: 13, fontFamily: "Poppins_600SemiBold" },
-  optional: { color: C.muted, fontFamily: "Poppins_400Regular" },
+  label: { color: C.text, fontSize: 13, fontFamily: FONT.semibold },
+  optional: { color: C.muted, fontFamily: FONT.regular },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 52,
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.lg,
     borderWidth: 1.5,
     borderColor: C.border,
-    backgroundColor: C.white,
+    backgroundColor: C.surface,
   },
-  inputFocused: { borderColor: C.primary, backgroundColor: C.lavenderSoft },
+  inputFocused: { borderColor: C.primary, backgroundColor: C.white },
   inputError: { borderColor: C.red, backgroundColor: C.redTint },
   input: {
     flex: 1,
     color: C.text,
     fontSize: 14.5,
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
     paddingVertical: 10,
   },
   errRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -559,7 +560,7 @@ const s = StyleSheet.create({
     color: C.red,
     fontSize: 12,
     lineHeight: 17,
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
   },
 
   // backdrop: { ...StyleSheet.absoluteFillObject },
@@ -594,7 +595,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   menuItemActive: { backgroundColor: C.lavenderSoft },
-  menuText: { color: C.text, fontSize: 14, fontFamily: "Poppins_400Regular" },
+  menuText: { color: C.text, fontSize: 14, fontFamily: FONT.regular },
 
   meter: {
     gap: 6,
@@ -606,24 +607,24 @@ const s = StyleSheet.create({
   },
   meterBars: { flexDirection: "row", gap: 5 },
   meterBar: { flex: 1, height: 5, borderRadius: 3 },
-  meterLabel: { fontSize: 12.5, fontFamily: "Poppins_600SemiBold" },
+  meterLabel: { fontSize: 12.5, fontFamily: FONT.semibold },
   ruleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  ruleText: { color: C.muted, fontSize: 12, fontFamily: "Poppins_400Regular" },
+  ruleText: { color: C.muted, fontSize: 12, fontFamily: FONT.regular },
 
   otpRow: { flexDirection: "row", justifyContent: "center", gap: 10 },
   otpBox: {
     width: 46,
     height: 56,
-    borderRadius: 14,
+    borderRadius: RADIUS.lg,
     borderWidth: 1.5,
     borderColor: C.border,
-    backgroundColor: C.white,
+    backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  otpBoxActive: { borderColor: C.primary, backgroundColor: C.lavenderSoft },
+  otpBoxActive: { borderColor: C.primary, backgroundColor: C.white },
   otpBoxError: { borderColor: C.red, backgroundColor: C.redTint },
-  otpDigit: { color: C.text, fontSize: 22, fontFamily: "Poppins_700Bold" },
+  otpDigit: { color: C.text, fontSize: 22, fontFamily: FONT.bold },
   otpHidden: {
     position: "absolute",
     top: 0,

@@ -5,6 +5,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, type Href } from "expo-router";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import {
@@ -52,7 +53,8 @@ import {
   type BannerType,
   type TextInputRef,
 } from "@/features/auth/components/auth-parts";
-import { C, OVERLAY } from "@/shared/constants/studia-colors";
+import { FONT, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
+import { C, GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
 import {
   COURSES,
   DEPARTMENTS,
@@ -697,10 +699,13 @@ export default function Auth() {
           onTouchStart={closeAllDropdowns}
         >
           {/* Hero */}
-          <View
+          <LinearGradient
+            colors={GRADIENT.hero}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
             style={[
               s.hero,
-              { paddingTop: topPad, paddingBottom: compact ? 22 : 30 },
+              { paddingTop: topPad, paddingBottom: compact ? 44 : 56 },
             ]}
           >
             <View style={s.blobA} />
@@ -726,7 +731,7 @@ export default function Auth() {
               {hero.title}
             </Text>
             <Text style={s.heroSub}>{hero.sub}</Text>
-          </View>
+          </LinearGradient>
 
           {/* Card */}
           <View style={s.card}>
@@ -1016,11 +1021,10 @@ const s = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
 
   hero: {
-    backgroundColor: C.primaryDark,
     alignItems: "center",
     paddingHorizontal: 24,
-    borderBottomLeftRadius: 36,
-    borderBottomRightRadius: 36,
+    borderBottomLeftRadius: RADIUS.xxl + 10,
+    borderBottomRightRadius: RADIUS.xxl + 10,
     overflow: "hidden",
     gap: 6,
   },
@@ -1029,8 +1033,7 @@ const s = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: C.primary,
-    opacity: 0.45,
+    backgroundColor: OVERLAY.medium,
     top: -90,
     right: -70,
   },
@@ -1039,9 +1042,8 @@ const s = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: C.lavender,
-    opacity: 0.12,
-    bottom: -60,
+    backgroundColor: OVERLAY.tile,
+    bottom: -70,
     left: -50,
   },
   back: {
@@ -1073,7 +1075,7 @@ const s = StyleSheet.create({
     color: C.white,
     fontSize: 24,
     lineHeight: 32,
-    fontFamily: "Poppins_700Bold",
+    fontFamily: FONT.bold,
     textAlign: "center",
     marginTop: 4,
   },
@@ -1082,45 +1084,54 @@ const s = StyleSheet.create({
     color: C.lavender,
     fontSize: 13,
     lineHeight: 19,
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
     textAlign: "center",
     maxWidth: 320,
   },
 
+  // Raised white sheet that overlaps the bottom of the hero.
   card: {
-    width: "100%",
+    width: "92%",
     maxWidth: 560,
     alignSelf: "center",
-    padding: 22,
-    gap: 14,
+    marginTop: -SPACE.xl,
+    padding: SPACE.xl - 2,
+    gap: SPACE.lg - 2,
+    backgroundColor: C.white,
+    borderRadius: RADIUS.xxl,
+    borderWidth: 1,
+    borderColor: C.hairline,
+    ...SHADOW.card,
   },
 
   tabs: {
     flexDirection: "row",
     padding: 4,
-    borderRadius: 14,
-    backgroundColor: C.lavenderSoft,
+    borderRadius: RADIUS.lg,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.hairline,
   },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 11 },
-  tabActive: { backgroundColor: C.white },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: RADIUS.md },
+  tabActive: { backgroundColor: C.white, ...SHADOW.card },
   tabText: {
     color: C.muted,
     fontSize: 13.5,
-    fontFamily: "Poppins_600SemiBold",
+    fontFamily: FONT.semibold,
   },
   tabTextActive: { color: C.primaryDark },
 
   row2: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
 
   linkRight: { alignSelf: "flex-end", marginTop: -4 },
-  link: { color: C.primary, fontSize: 13, fontFamily: "Poppins_600SemiBold" },
+  link: { color: C.primary, fontSize: 13, fontFamily: FONT.semibold },
 
   divider: { flexDirection: "row", alignItems: "center", gap: 12 },
   dividerLine: { flex: 1, height: 1, backgroundColor: C.border },
   dividerText: {
     color: C.muted,
     fontSize: 12.5,
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
   },
   google: {
     flexDirection: "row",
@@ -1128,7 +1139,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
     paddingVertical: 15,
-    borderRadius: 14,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: C.border,
     backgroundColor: C.white,
@@ -1136,7 +1147,7 @@ const s = StyleSheet.create({
   googleText: {
     color: C.text,
     fontSize: 15,
-    fontFamily: "Poppins_600SemiBold",
+    fontFamily: FONT.semibold,
   },
 
   mailBadge: {
@@ -1152,15 +1163,15 @@ const s = StyleSheet.create({
     color: C.muted,
     fontSize: 13,
     textAlign: "center",
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
   },
-  bold: { color: C.text, fontFamily: "Poppins_600SemiBold" },
+  bold: { color: C.text, fontFamily: FONT.semibold },
   resendRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
   },
-  muted: { color: C.muted, fontSize: 13, fontFamily: "Poppins_400Regular" },
+  muted: { color: C.muted, fontSize: 13, fontFamily: FONT.regular },
   devBox: {
     padding: 10,
     borderRadius: 12,
@@ -1173,7 +1184,7 @@ const s = StyleSheet.create({
     color: C.orange,
     fontSize: 12,
     textAlign: "center",
-    fontFamily: "Poppins_600SemiBold",
+    fontFamily: FONT.semibold,
   },
 
   emailChip: {
@@ -1190,7 +1201,7 @@ const s = StyleSheet.create({
     flex: 1,
     color: C.text,
     fontSize: 13.5,
-    fontFamily: "Poppins_600SemiBold",
+    fontFamily: FONT.semibold,
   },
 
   footer: {
@@ -1205,6 +1216,6 @@ const s = StyleSheet.create({
     color: C.muted,
     fontSize: 11.5,
     textAlign: "center",
-    fontFamily: "Poppins_400Regular",
+    fontFamily: FONT.regular,
   },
 });
