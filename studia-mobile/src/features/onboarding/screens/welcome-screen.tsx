@@ -122,8 +122,10 @@ export default function WelcomeScreen() {
       {/* Bottom sheet with the two actions */}
       <View style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) + SPACE.sm }]}>
         <View style={s.grabber} />
-        <AppButton label="Get Started" onPress={handleGetStarted} />
-        <AppButton label="Learn More" variant="secondary" onPress={handleLearnMore} />
+        <View style={s.actions}>
+          <AppButton label="Get Started" onPress={handleGetStarted} />
+          <AppButton label="Learn More" variant="secondary" onPress={handleLearnMore} />
+        </View>
       </View>
     </View>
   );
@@ -185,6 +187,8 @@ const s = StyleSheet.create({
     borderTopRightRadius: RADIUS.xxl + 8,
     ...SHADOW.bar,
   },
+  // Buttons keep a phone-like width on tablets instead of stretching edge to edge.
+  actions: { width: "100%", maxWidth: 480, alignSelf: "center", gap: SPACE.md },
   grabber: {
     alignSelf: "center",
     width: 40,

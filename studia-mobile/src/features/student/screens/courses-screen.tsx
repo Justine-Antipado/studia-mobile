@@ -34,8 +34,10 @@ export default function StudentCourses() {
   // area: pull-to-refresh then comes from directly under the header, exactly like Home.
   const chrome = (
     <View style={s.chrome}>
-      <PageTitle title="Courses" />
-      <ActionButton label="Join Class" icon="add" onPress={openJoin} />
+      <PageTitle
+        title="Courses"
+        trailing={<ActionButton label="Join Class" icon="add" variant="secondary" size="sm" onPress={openJoin} />}
+      />
     </View>
   );
 
@@ -63,7 +65,7 @@ export default function StudentCourses() {
             emptyTitle="No classes yet"
             // G1: no second "Join Class" button in the empty state — the one above the list is
             // always visible, so the empty state only has to say what to do.
-            emptyMessage="Use Join Class above and enter the 6-character code from your instructor."
+            emptyMessage="Use Join Class at the top and enter the 6-character code from your instructor."
           >
             {null}
           </ListState>

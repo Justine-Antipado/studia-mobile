@@ -53,7 +53,7 @@ import {
   type BannerType,
   type TextInputRef,
 } from "@/features/auth/components/auth-parts";
-import { FONT, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
+import { FONT, RADIUS, SHADOW, SPACE, BUTTON } from "@/shared/constants/tokens";
 import { C, GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
 import {
   COURSES,
@@ -1049,9 +1049,9 @@ const s = StyleSheet.create({
   back: {
     position: "absolute",
     left: 16,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",
@@ -1138,7 +1138,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingVertical: 15,
+    minHeight: BUTTON.height,
+    paddingHorizontal: SPACE.lg,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: C.border,

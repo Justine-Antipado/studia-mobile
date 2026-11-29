@@ -15,7 +15,7 @@ import { AppImage } from "@/shared/components/ui/app-image";
 import { Avatar } from "@/shared/components/ui/avatar";
 import { Icon } from "@/shared/components/ui/icon";
 import { C, GRADIENT, OVERLAY } from "@/shared/constants/studia-colors";
-import { FONT, HIT_SLOP, RADIUS, SPACE } from "@/shared/constants/tokens";
+import { FONT, HIT_SLOP, RADIUS, SPACE, BUTTON } from "@/shared/constants/tokens";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { displayName, type UserProfile } from "@/core/data/storage/session-store";
 
@@ -132,9 +132,9 @@ const s = StyleSheet.create({
   sep: { width: 1, height: 26, backgroundColor: OVERLAY.divider },
   who: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE.sm + 2 },
   bellTile: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: OVERLAY.soft,
     borderWidth: 1,
     borderColor: OVERLAY.borderSoft,

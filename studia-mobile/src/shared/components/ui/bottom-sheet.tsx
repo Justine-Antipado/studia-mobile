@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/shared/components/ui/icon";
 import { C, OVERLAY } from "@/shared/constants/studia-colors";
-import { HIT_SLOP, MIN_TOUCH, RADIUS, SPACE, TYPE } from "@/shared/constants/tokens";
+import { HIT_SLOP, RADIUS, SPACE, TYPE, BUTTON } from "@/shared/constants/tokens";
 
 export function BottomSheet({
   visible,
@@ -103,9 +103,9 @@ const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
   title: { flex: 1 },
   close: {
-    width: MIN_TOUCH - 8,
-    height: MIN_TOUCH - 8,
-    borderRadius: RADIUS.pill,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",

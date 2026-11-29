@@ -28,7 +28,6 @@ export const QuickAction = memo(function QuickAction({
       accessibilityLabel={label}
       style={({ pressed }) => [
         s.wrap,
-        { width: actionIconSize + 12 },
         pressed && { transform: [{ scale: 0.95 }] },
       ]}
     >
@@ -41,7 +40,9 @@ export const QuickAction = memo(function QuickAction({
 });
 
 const s = StyleSheet.create({
-  wrap: { alignItems: "center", gap: SPACE.xs + 2 },
+  // flex: 1 shares the row equally, so four actions always fit on one line (a fixed width wrapped
+  // the last one onto a second row on 320dp phones).
+  wrap: { flex: 1, minWidth: 0, alignItems: "center", gap: SPACE.xs + 2 },
   label: {
     color: C.text,
     fontSize: 11.5,

@@ -2,6 +2,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useResponsive } from "@/shared/hooks/use-responsive";
 import { C, TONES, type Tone } from "@/shared/constants/studia-colors";
 import { FONT, RADIUS, SHADOW, SPACE, TYPE } from "@/shared/constants/tokens";
 
@@ -18,19 +19,25 @@ export const StatCard = memo(function StatCard({
   onPress?: () => void;
 }) {
   const c = tone ? TONES[tone] : null;
+  const { isCompact } = useResponsive();
   const body = (
     <>
       <View style={[s.dot, { backgroundColor: c ? c.fg : C.primary }]} />
       <Text style={[s.value, c ? { color: c.strong } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={[TYPE.muted, s.label, c ? { color: c.strong } : null]} numberOfLines={2}>
+      <Text
+        style={[TYPE.muted, s.label, isCompact && s.labelCompact, c ? { color: c.strong } : null]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
         {label}
       </Text>
     </>
   );
 
-  if (!onPress) return <View style={[s.card, c ? { backgroundColor: c.bg, borderColor: c.border } : null]}>{body}</View>;
+  if (!onPress) return <View style={[s.card, isCompact && s.cardCompact, c ? { backgroundColor: c.bg, borderColor: c.border } : null]}>{body}</View>;
 
   return (
     <Pressable
@@ -39,6 +46,7 @@ export const StatCard = memo(function StatCard({
       accessibilityLabel={`${label}: ${value}`}
       style={({ pressed }) => [
         s.card,
+        isCompact && s.cardCompact,
         c ? { backgroundColor: c.bg, borderColor: c.border } : null,
         pressed && s.pressed,
       ]}
@@ -59,12 +67,15 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.hairline,
     paddingVertical: SPACE.md + 2,
-    paddingHorizontal: SPACE.md + 2,
+    paddingHorizontal: SPACE.md,
     gap: 2,
     ...SHADOW.card,
   },
   dot: { width: 8, height: 8, borderRadius: 4, marginBottom: SPACE.xs },
   label: { fontFamily: FONT.semibold },
+  // 320dp phones: three cards share ~76dp each, so the padding and label shrink a little.
+  cardCompact: { paddingHorizontal: SPACE.sm + 2 },
+  labelCompact: { fontSize: 11.5 },
   value: { color: C.text, fontSize: 28, lineHeight: 36, fontFamily: FONT.bold, letterSpacing: -0.5 },
   pressed: { transform: [{ scale: 0.98 }] },
 });

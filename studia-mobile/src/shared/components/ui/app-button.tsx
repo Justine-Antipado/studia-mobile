@@ -4,7 +4,7 @@
 import { Pressable, StyleSheet, Text, type PressableProps } from "react-native";
 
 import { C } from "@/shared/constants/studia-colors";
-import { FONT, MIN_TOUCH, RADIUS, SHADOW, SPACE } from "@/shared/constants/tokens";
+import { FONT, RADIUS, SHADOW, SPACE, BUTTON } from "@/shared/constants/tokens";
 
 type Variant = "primary" | "secondary";
 
@@ -48,12 +48,13 @@ export function AppButton({
 
 const s = StyleSheet.create({
   base: {
-    minHeight: MIN_TOUCH + 10,
+    minHeight: BUTTON.height,
     borderRadius: RADIUS.lg,
     // Both variants carry a border so their heights match exactly.
     borderWidth: 1,
     borderColor: "transparent",
-    paddingVertical: SPACE.lg,
+    paddingVertical: SPACE.sm + 2,
+    paddingHorizontal: SPACE.lg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -67,7 +68,7 @@ const s = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0,
   },
-  label: { fontSize: 15.5, fontFamily: FONT.semibold, letterSpacing: 0.1 },
+  label: { fontSize: 15, lineHeight: 20, fontFamily: FONT.semibold },
   labelPrimary: { color: C.white },
   labelSecondary: { color: C.primaryDark },
   labelDisabled: { color: C.muted },

@@ -147,6 +147,6 @@ const s = StyleSheet.create({
   page: { gap: SPACE.xl },
   block: { gap: SPACE.md },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.md },
-  actions: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", rowGap: SPACE.sm + 2 },
+  actions: { flexDirection: "row", gap: SPACE.xs },
   actionsCard: { gap: SPACE.md },
 });

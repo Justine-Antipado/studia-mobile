@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type Vi
 
 import { Icon, type IconName } from "@/shared/components/ui/icon";
 import { C } from "@/shared/constants/studia-colors";
-import { MIN_TOUCH, RADIUS, SHADOW, SPACE, TYPE } from "@/shared/constants/tokens";
+import { RADIUS, SHADOW, SPACE, TYPE, BUTTON } from "@/shared/constants/tokens";
 
 export type ActionButtonProps = {
   label: string;
@@ -44,6 +44,7 @@ export function ActionButton({
       accessibilityState={{ disabled: locked, busy: loading }}
       disabled={locked}
       onPress={onPress}
+      hitSlop={compact ? COMPACT_HIT_SLOP : undefined}
       // No opacity here: Android draws a rectangular shadow when opacity + elevation combine.
       style={({ pressed }) => [
         s.base,
@@ -67,6 +68,9 @@ export function ActionButton({
   );
 }
 
+// 38dp tall visually; the slop brings the touch area to 44dp.
+const COMPACT_HIT_SLOP = { top: 3, bottom: 3, left: 4, right: 4 } as const;
+
 const s = StyleSheet.create({
   base: {
     flexDirection: "row",
@@ -78,15 +82,15 @@ const s = StyleSheet.create({
     borderColor: "transparent",
   },
   regular: {
-    minHeight: MIN_TOUCH + 8,
-    paddingVertical: SPACE.md + 3,
+    minHeight: BUTTON.height,
+    paddingVertical: SPACE.sm + 2,
     paddingHorizontal: SPACE.lg,
   },
   compact: {
     alignSelf: "flex-start",
-    minHeight: MIN_TOUCH,
-    paddingVertical: SPACE.xs + 2,
-    paddingHorizontal: SPACE.md,
+    minHeight: BUTTON.compact,
+    paddingVertical: SPACE.xs,
+    paddingHorizontal: SPACE.md + 2,
     borderRadius: RADIUS.pill,
   },
   compactLabel: { fontSize: 13 },

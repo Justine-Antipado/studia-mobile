@@ -8,7 +8,7 @@ import { BottomSheet } from "@/shared/components/ui/bottom-sheet";
 import { Icon, type IconName } from "@/shared/components/ui/icon";
 import { ListRow } from "@/shared/components/ui/list-row";
 import { C } from "@/shared/constants/studia-colors";
-import { HIT_SLOP } from "@/shared/constants/tokens";
+import { HIT_SLOP, BUTTON } from "@/shared/constants/tokens";
 
 export type ActionMenuItem = {
   label: string;
@@ -54,9 +54,9 @@ export function ActionMenu({ items, title = "Actions" }: { items: readonly Actio
 
 const s = StyleSheet.create({
   trigger: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: C.lavenderSoft,
     alignItems: "center",
     justifyContent: "center",

@@ -6,7 +6,7 @@ import { ListState, PageTitle, HorizontalChipBar } from "@/shared/components/ui"
 import { Icon } from "@/shared/components/ui/icon";
 import { Screen } from "@/shared/components/ui/screen";
 import { C } from "@/shared/constants/studia-colors";
-import { HIT_SLOP, TYPE } from "@/shared/constants/tokens";
+import { HIT_SLOP, TYPE, BUTTON } from "@/shared/constants/tokens";
 import { useRouteEnum, useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
@@ -75,9 +75,9 @@ export default function InstructorClassDetailScreen() {
 
 const s = StyleSheet.create({
   gear: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: C.lavenderSoft,
     alignItems: "center",
     justifyContent: "center",

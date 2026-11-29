@@ -10,7 +10,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { AppList, HorizontalChipBar, ListState, PageTitle, SectionHeader, useToast, Icon } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
 import { C } from "@/shared/constants/studia-colors";
-import { FONT, HIT_SLOP, RADIUS, SPACE, TYPE } from "@/shared/constants/tokens";
+import { FONT, HIT_SLOP, RADIUS, SPACE, TYPE, BUTTON } from "@/shared/constants/tokens";
 import { addDaysIso, dayLabel, mondayOf, toLocalIso, weekRangeLabel } from "@/features/student/logic/format";
 import { AddPlanSheet } from "@/features/student/components/add-plan-sheet";
 import { PlannerItemRow } from "@/features/student/components/planner-item-row";
@@ -308,9 +308,9 @@ const s = StyleSheet.create({
   flush: { paddingTop: 0 },
   chrome: { paddingTop: SPACE.md + 2, paddingBottom: SPACE.md + 2, gap: SPACE.md + 2 },
   addBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.pill,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",

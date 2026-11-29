@@ -18,6 +18,14 @@ export const FONT = {
 export const MIN_TOUCH = 44;
 export const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 } as const;
 
+/**
+ * One scale for every button, so nothing is oversized or tiny:
+ *   height  - full-width buttons (forms, CTAs): ActionButton "md", AppButton, the Google button
+ *   compact - inline pill next to a title or section header: ActionButton "sm" (hitSlop reaches 44dp)
+ *   icon    - round icon-only buttons: back, bell, sheet close, row menu, add
+ */
+export const BUTTON = { height: 52, compact: 38, icon: 40 } as const;
+
 /** Animation durations (ms). Keep in sync with core/config/transitions.ts. */
 export const DURATION = { fast: 120, base: 220, slow: 320 } as const;
 

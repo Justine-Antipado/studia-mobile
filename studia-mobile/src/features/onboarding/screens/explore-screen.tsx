@@ -1,5 +1,6 @@
 // explore.tsx
 
+import { BUTTON } from "@/shared/constants/tokens";
 import { legalAgreed } from "@/core/data/storage/device-flags";
 import { usePersistedValue } from "@/core/data/storage/persisted-value";
 import { useAppStatus } from "@/core/logic/app-status";
@@ -370,9 +371,9 @@ const s = StyleSheet.create({
   back: {
     position: "absolute",
     left: 16,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: OVERLAY.soft,
     alignItems: "center",
     justifyContent: "center",

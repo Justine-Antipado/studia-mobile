@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 
 import { Icon } from "@/shared/components/ui/icon";
 import { C } from "@/shared/constants/studia-colors";
-import { FONT, RADIUS, SPACE } from "@/shared/constants/tokens";
+import { FONT, RADIUS, SPACE, BUTTON } from "@/shared/constants/tokens";
 import { useKeyboardVisible } from "@/shared/hooks/use-keyboard";
 
 export function AiChatComposer({
@@ -91,8 +91,10 @@ const s = StyleSheet.create({
   sugChip: {
     backgroundColor: C.lavenderSoft,
     paddingHorizontal: SPACE.md,
-    paddingVertical: 7,
-    borderRadius: RADIUS.xl,
+    minHeight: 34,
+    justifyContent: "center",
+    paddingVertical: SPACE.xs + 1,
+    borderRadius: RADIUS.pill,
   },
   sugText: { color: C.primaryDark, fontSize: 12, fontFamily: FONT.semibold },
   inputRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACE.sm },
@@ -101,7 +103,7 @@ const s = StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: RADIUS.xxl,
     paddingHorizontal: SPACE.lg,
-    minHeight: 46,
+    minHeight: BUTTON.height - 4,
     maxHeight: 120,
     borderWidth: 1,
     borderColor: C.border,
@@ -115,9 +117,9 @@ const s = StyleSheet.create({
     minHeight: 28,
   },
   sendBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: BUTTON.height - 4,
+    height: BUTTON.height - 4,
+    borderRadius: (BUTTON.height - 4) / 2,
     backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",

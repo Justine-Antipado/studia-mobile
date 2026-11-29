@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/shared/components/ui/icon";
 import { C } from "@/shared/constants/studia-colors";
-import { HIT_SLOP, SPACE, TYPE } from "@/shared/constants/tokens";
+import { HIT_SLOP, SPACE, TYPE, BUTTON } from "@/shared/constants/tokens";
 
 export function PageTitle({
   title,
@@ -58,9 +58,9 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: SPACE.sm + 2 },
   text: { flex: 1, gap: 1 },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: BUTTON.icon,
+    height: BUTTON.icon,
+    borderRadius: BUTTON.icon / 2,
     backgroundColor: C.white,
     borderWidth: 1,
     borderColor: C.border,

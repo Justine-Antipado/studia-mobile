@@ -12,6 +12,6 @@ export function useResponsive() {
     fontScale,
     isCompact,
     isTablet,
-    actionIconSize: isCompact ? 52 : isTablet ? 72 : 60,
+    actionIconSize: isCompact ? 48 : isTablet ? 72 : 60,
   };
 }
