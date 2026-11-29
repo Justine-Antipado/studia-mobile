@@ -7,7 +7,6 @@ import {
   type FilePolicy,
 } from "@/shared/utils/file";
 
-export { formatFileSize, sanitizeFileName } from "@/shared/utils/file";
 
 export const JOIN_CODE_PATTERN = /^[A-Z0-9]{6}$/;
 
@@ -29,12 +28,6 @@ export function validateSubmissionText(raw: string, required: boolean): string |
   const text = raw.trim();
   if (required && !text) return "Add a short note or attach a file.";
   if (text.length > 4000) return "Keep this under 4000 characters.";
-  return null;
-}
-
-export function validateEssayAnswer(raw: string): string | null {
-  const text = raw.trim();
-  if (text.length > 4000) return "Keep your answer under 4000 characters.";
   return null;
 }
 

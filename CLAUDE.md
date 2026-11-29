@@ -95,8 +95,7 @@ changing auth behavior or data shapes, keep `docs/api-contract.md` and the migra
 - `features/<name>/` — feature modules (`auth`, `onboarding`, `student`, `instructor`,
   `shared-screens`), each with `screens/ components/ data/ logic/ hooks/ types/` and an `index.ts`.
 - `core/` — cross-feature infrastructure: `types/` (`role.ts`, `content.ts`), `data/` (`cache/`,
-  `repository/` generic `useQuery`/`useMutation`, `errors/` `AppError`, `api-client/` stub, `mock/`,
-  `storage/`), `config/transitions.ts`, `logic/` (route-param validation, role guard, error sink,
+  `repository/` generic `useQuery`/`useMutation`, `errors/` `AppError`, `storage/`), `config/transitions.ts`, `logic/` (route-param validation, role guard, error sink,
   sign-out).
 - `shared/` — role-agnostic UI kit (`components/ui`, imported from its barrel), `constants/`
   (`studia-colors.ts` as `C`/`TONES`/`OVERLAY`, `tokens.ts` for spacing/radius/type/shadow/touch

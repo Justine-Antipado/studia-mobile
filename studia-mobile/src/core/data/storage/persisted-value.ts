@@ -103,11 +103,6 @@ function safeJsonParse(raw: string): unknown {
 /** Ready-made guard for the common case: a stored boolean. */
 export const parseBoolean: Parse<boolean> = (raw) => (typeof raw === "boolean" ? raw : undefined);
 
-/** Guard for a stored string restricted to a known set. */
-export function parseOneOf<T extends string>(allowed: readonly T[]): Parse<T> {
-  return (raw) => (typeof raw === "string" && (allowed as readonly string[]).includes(raw) ? (raw as T) : undefined);
-}
-
 /**
  * Subscribes a component to a PersistedValue. Returns the current value, whether the device read
  * has finished (gate navigation on this, not on the value), and a setter.

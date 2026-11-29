@@ -8,9 +8,3 @@
 export function newId(prefix = "id"): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
-
-/**
- * Key for a create/submit call so a retry cannot produce a second record. The repository passes
- * it through to the API, which must treat a repeat of the same key as the same request.
- */
-export const newIdempotencyKey = () => newId("idem");

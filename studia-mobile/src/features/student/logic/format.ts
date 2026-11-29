@@ -2,10 +2,7 @@
 // re-exported here so student screens keep one import path; only student-specific helpers are
 // defined below.
 export {
-  PASSING_PERCENT,
   addDaysIso,
-  clockLabel,
-  dayChipLabel,
   dayLabel,
   dueLabel,
   greeting,

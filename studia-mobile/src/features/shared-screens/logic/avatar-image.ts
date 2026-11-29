@@ -7,7 +7,6 @@ import * as ImagePicker from "expo-image-picker";
 
 export const AVATAR_PX = 512;
 export const AVATAR_QUALITY = 0.8;
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 
 export type AvatarSource = "camera" | "gallery";
 

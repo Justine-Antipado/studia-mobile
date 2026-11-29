@@ -539,12 +539,9 @@ Carried forward deliberately; each one is a client change, not a blocker for the
    `expo-secure-store` (never AsyncStorage, never the query cache) and hydrate the store at
    startup. `expo-secure-store` is not installed yet.
 2. **No pagination or cursors** in the repository interfaces, as described under Conventions.
-3. **No idempotency key** in the repository method signatures yet; `shared/utils/id.ts` provides
-   `newIdempotencyKey()` ready for it.
+3. **No idempotency key** in the repository method signatures yet.
 4. **No `ai-service` interface.** The AI mocks are spread across the instructor repositories and
    `core/data/mock/mock-data.ts` instead of sitting behind one swappable module.
-5. **`core/data/api-client/api-client.ts`** (timeout, typed errors, bearer token) is written and
-   unused. It is what the repository implementations should call.
 
 ### Admin
 

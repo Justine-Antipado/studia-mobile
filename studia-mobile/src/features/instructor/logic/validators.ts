@@ -3,7 +3,6 @@
 // core/logic/route-params.ts.
 import { MATERIAL_MIME_TYPES, type FilePolicy } from "@/shared/utils/file";
 
-export { formatFileSize, sanitizeFileName } from "@/shared/utils/file";
 
 export function validateClassTitle(raw: string): string | null {
   const text = raw.trim();
