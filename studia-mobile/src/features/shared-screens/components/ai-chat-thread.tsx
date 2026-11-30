@@ -43,7 +43,14 @@ export function AiChatThread({
                 </Text>
               </View>
             ) : null}
-            <Text style={[s.msgText, { color: isUser ? C.white : C.text }]}>{m.text}</Text>
+            {/* selectable: long-press to copy (Android selects a range, iOS offers "Copy"). */}
+            <Text
+              selectable
+              selectionColor={isUser ? C.white : C.primary}
+              style={[s.msgText, { color: isUser ? C.white : C.text }]}
+            >
+              {m.text}
+            </Text>
           </View>
         );
       })}
