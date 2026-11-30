@@ -9,7 +9,16 @@
 //
 // Pull-to-refresh is NOT a prop of this list: it comes from Screen through pull-to-refresh.tsx,
 // so there is one spinner, one look, one place it is pulled from.
-import { memo, useCallback, useEffect, useRef, type ReactElement } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+} from "react";
 import { FlatList, Platform, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 
 import {
@@ -19,6 +28,15 @@ import {
 import { SPACE } from "@/shared/constants/tokens";
 
 type Identifiable = { id: string };
+
+/**
+ * Extra bottom padding for the list's scroll content, set by Screen's `listToBottom`. The list
+ * then runs to the screen's bottom edge (rows scroll under the gesture bar instead of being cut
+ * off above an empty strip) and the last row can still scroll clear of the home indicator.
+ */
+const ListBottomInsetContext = createContext(0);
+/** Set by Screen only. */
+export const ListBottomInsetProvider = ListBottomInsetContext.Provider;
 
 type Props<T extends Identifiable> = {
   data: readonly T[];
@@ -52,6 +70,16 @@ function AppListInner<T extends Identifiable>({
   // Pull-to-refresh is never declared here: the screen declares it on Screen, which hands the
   // one RefreshControl down. That keeps every spinner identical and anchored under the header.
   const pull = useScreenPullToRefresh();
+  const bottomInset = useContext(ListBottomInsetContext);
+  const contentStyle = useMemo(
+    () =>
+      horizontal
+        ? s.horizontalContent
+        : bottomInset
+          ? [s.content, { paddingBottom: SPACE.xl + bottomInset }]
+          : s.content,
+    [horizontal, bottomInset],
+  );
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<T>) => renderRow(item),
@@ -90,7 +118,7 @@ function AppListInner<T extends Identifiable>({
       ItemSeparatorComponent={Separator}
       ListHeaderComponent={header ?? undefined}
       ListFooterComponent={footer ?? undefined}
-      contentContainerStyle={horizontal ? s.horizontalContent : s.content}
+      contentContainerStyle={contentStyle}
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"

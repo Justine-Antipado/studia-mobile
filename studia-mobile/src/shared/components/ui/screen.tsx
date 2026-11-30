@@ -18,6 +18,7 @@ import { useAnyQueryFetching } from "@/core/data/repository/inflight";
 import { useRoleUser } from "@/core/data/storage/session-store";
 import type { Role } from "@/core/types/role";
 import { AppHeader } from "@/shared/components/ui/app-header";
+import { ListBottomInsetProvider } from "@/shared/components/ui/app-list";
 import { ErrorBoundary } from "@/shared/components/ui/error-boundary";
 import { OfflineBanner } from "@/shared/components/ui/offline-banner";
 import {
@@ -50,6 +51,12 @@ type Props = {
    * down to it.
    */
   tabScreen?: boolean;
+  /**
+   * scroll={false} sub page whose body is one AppList: the list runs all the way down to the
+   * screen's bottom edge and the safe-area clearance moves into the list's scroll content, so the
+   * last visible row is not cut off in mid-air above an empty strip.
+   */
+  listToBottom?: boolean;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
 };
@@ -63,6 +70,7 @@ export function Screen({
   scope,
   offlineBanner = true,
   tabScreen = false,
+  listToBottom = false,
   children,
   contentStyle,
 }: Props) {
@@ -110,7 +118,8 @@ export function Screen({
   // bar already clears itself, and the list's own contentContainerStyle padding gives the last
   // row its breathing room. Pushed sub-pages still need the full safeBottom since nothing else
   // protects their last row from the home indicator / gesture bar.
-  const fixedBottom = tabScreen ? { paddingBottom: 0 } : safeBottom;
+  const fixedBottom = tabScreen || listToBottom ? s.noBottom : safeBottom;
+  const listInset = listToBottom && !tabScreen ? insets.bottom : 0;
 
   const body = (
     <ErrorBoundary scope={scope ?? role}>
@@ -150,9 +159,11 @@ export function Screen({
         ) : (
           // The screen owns its scrolling, so its AppList picks the refresh up from here.
           <PullToRefreshProvider value={pull}>
-            <View style={[s.flex, s.fixed, fixedBottom, contentStyle]}>
-              <View style={[s.flex, inner]}>{body}</View>
-            </View>
+            <ListBottomInsetProvider value={listInset}>
+              <View style={[s.flex, s.fixed, fixedBottom, contentStyle]}>
+                <View style={[s.flex, inner]}>{body}</View>
+              </View>
+            </ListBottomInsetProvider>
           </PullToRefreshProvider>
         )}
       </KeyboardAvoidingView>
@@ -178,6 +189,7 @@ const s = StyleSheet.create({
     flexGrow: 1,
   },
   fixed: { paddingHorizontal: 18, paddingTop: SPACE.md + 2, paddingBottom: SPACE.md },
+  noBottom: { paddingBottom: 0 },
   // keeps layout readable on tablets / wide screens
   inner: { width: "100%", alignSelf: "center", gap: SPACE.md + 2 },
 });

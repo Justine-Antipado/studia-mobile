@@ -132,6 +132,7 @@ export default function GradingScreen() {
     <Screen
       role="instructor"
       scroll={false}
+      listToBottom
       scope="instructor/grading"
       contentStyle={s.flush}
       refreshing={loading}
