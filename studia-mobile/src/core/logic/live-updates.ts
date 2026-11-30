@@ -37,10 +37,13 @@ function scheduleRefresh(): void {
   }, wait);
 }
 
-type StatusRow = { status?: string; deleted_at?: string | null } | null | undefined;
+type StatusRow = { status?: string } | null | undefined;
 
-/** True once this account can no longer use the app (deactivated or deleted by the admin). */
-const isBlocked = (row: StatusRow) => !row || row.status !== "active" || !!row.deleted_at;
+/**
+ * True once this account can no longer use the app. Deactivated -> status 'inactive'; deleted by the
+ * admin -> the row is gone (users are hard-deleted), so no row also means blocked.
+ */
+const isBlocked = (row: StatusRow) => !row || row.status !== "active";
 
 /** Ends the session and sends the device to /auth with a banner explaining why. */
 let forcingSignOut = false;
@@ -59,7 +62,9 @@ async function checkAccount(role: Role): Promise<void> {
   const { data } = await client.auth.getSession();
   const uid = data.session?.user.id;
   if (!uid) return;
-  const { data: row, error } = await client.from("users").select("status, deleted_at").eq("id", uid).maybeSingle();
+  // Only `status`: authenticated has no SELECT grant on users.deleted_at, and asking for it made every
+  // check fail with "permission denied" -- which the error branch below silently ignored.
+  const { data: row, error } = await client.from("users").select("status").eq("id", uid).maybeSingle();
   // A failed read (offline, a slow reconnect after switching apps/networks, any transient error)
   // is not proof the account was deactivated -- it is proof we could not ask. Treating "no answer"
   // the same as "blocked" signed real, active accounts out with a false "This account is
