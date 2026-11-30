@@ -1,0 +1,6 @@
+hoose Your Build Link
+Recommended — Most Android Phones (arm64):https://expo.dev/accounts/justineantipado/projects/studia-mobile/builds/91c56c32-f3ba-4cf4-b6f2-167ecf03985e
+(Best for modern 64-bit Android smartphones; smaller file size.)
+
+Fallback — Older Phones or Emulators (Universal):https://expo.dev/accounts/justineantipado/projects/studia-mobile/builds/9670b26d-e4d7-4a87-aa9d-2cb39b4d73c3
+(Use this if the arm64 version fails to install or if you are running an emulator.)
