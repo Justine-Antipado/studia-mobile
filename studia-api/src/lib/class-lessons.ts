@@ -48,7 +48,18 @@ type Row = {
   objectives: { body: string; position: number }[];
 };
 
-export async function loadClassLessons(db: Db, classId: string, isOwner: boolean): Promise<LessonSource[]> {
+/**
+ * `materialIds` narrows the load to those lessons. They are still filtered by `class_id`, so an id from
+ * another class is simply not found; it can never pull in another class's material.
+ */
+export async function loadClassLessons(
+  db: Db,
+  classId: string | readonly string[],
+  isOwner: boolean,
+  materialIds?: readonly string[],
+): Promise<LessonSource[]> {
+  // Several ids only for the AI quiz, where the caller owns every one of them (checked by the caller).
+  const classIds = typeof classId === "string" ? [classId] : [...classId];
   let query = db
     .from("materials")
     .select(
@@ -56,9 +67,10 @@ export async function loadClassLessons(db: Db, classId: string, isOwner: boolean
         "transcript:material_transcript_lines(body, start_sec), " +
         "summaries:material_summaries(tldr, bullets), objectives:material_objectives(body, position)",
     )
-    .eq("class_id", classId)
+    .in("class_id", classIds)
     .is("deleted_at", null);
   if (!isOwner) query = query.eq("processing", "ready");
+  if (materialIds?.length) query = query.in("id", [...materialIds]);
   const { data, error } = await query.order("posted_at", { ascending: false }).limit(MAX_LESSONS);
   if (error) throw error;
   // Newest MAX_LESSONS, presented oldest first so "lesson 1" is the first one posted.

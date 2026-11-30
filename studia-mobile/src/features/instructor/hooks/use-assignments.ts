@@ -42,3 +42,11 @@ export function useDeleteAssignment(classId: string) {
     invalidate: (id) => [listKey(classId), itemKey(classId, id), pendingAssignmentsKey],
   });
 }
+
+/** Create mode: post the same assignment to several classes at once. */
+export function useCreateAssignmentInClasses() {
+  return useMutation(
+    ({ classIds, draft }: { classIds: string[]; draft: AssignmentDraft }) => instructorAssignmentRepository.createInClasses(classIds, draft),
+    { invalidate: ({ classIds }) => classIds.map(listKey) },
+  );
+}

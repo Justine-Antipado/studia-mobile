@@ -61,7 +61,10 @@ Supabase implementation. `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_
   study chat with no lesson access. A PDF or image can be attached (uploaded to
   `submissions/<uid>/ai/`, checked in `chat-attachment.ts`). The AI quiz (`api/ai/quiz`) needs a
   `classId` the caller teaches and writes questions only from that class's lessons (same loader);
-  its `topic` is an optional focus inside them and can never widen the scope.
+  the app sends optional `materialIds` (lessons the instructor picked, still filtered by `class_id`)
+  instead of a free-text topic; the legacy `topic` field can only narrow, never widen. The AI screen
+  is the same `QuizForm` as Create Quiz (`source="ai"` + a `generator` panel): it can post to several
+  classes (`classIds`, the caller must teach every one) and the lessons come only from those classes.
 - **Admin** (`studia-admin`) is on the real database too, no mock. `src/core/data/api.js` is the only
   module UI code may call. Sign-in goes through `remoteAuth.js` (Supabase Auth + `studia-api`); every
   other page calls the `admin_*` SECURITY DEFINER functions of migration 025 through `remoteAdmin.js`

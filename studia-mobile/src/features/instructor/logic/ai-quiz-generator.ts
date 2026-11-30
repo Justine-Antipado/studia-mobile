@@ -7,8 +7,9 @@ import { callAi } from "@/core/data/supabase/ai-api";
 import type { QuizQuestion } from "@/features/instructor/types/instructor";
 import { newId } from "@/shared/utils/id";
 
-/** `topic` is an optional focus inside the class's lessons; empty covers all of them. */
-export type GenerateParams = { classId: string; topic: string; count: number };
+/** `classIds`: every class the quiz goes to (the instructor teaches all). `materialIds`: lessons of
+ * those classes to draw from; empty covers all of their lessons. */
+export type GenerateParams = { classIds: string[]; materialIds: string[]; count: number };
 
 const Reply = z.object({
   questions: z.array(
@@ -21,8 +22,10 @@ const Reply = z.object({
 });
 
 /** Rejects with an Error whose message is safe to show to the instructor. */
-export async function generateQuiz({ classId, topic, count }: GenerateParams): Promise<QuizQuestion[]> {
-  const res = await callAi("quiz", { classId, topic, count }, Reply);
+export async function generateQuiz({ classIds, materialIds, count }: GenerateParams): Promise<QuizQuestion[]> {
+  const [classId, ...rest] = classIds;
+  if (!classId) throw new Error("Choose at least one class.");
+  const res = await callAi("quiz", { classId, classIds: rest, materialIds, count }, Reply);
   if (!res.ok) throw new Error(res.error.message);
   return res.value.questions.map((q) => ({
     id: newId("q"),

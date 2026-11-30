@@ -67,6 +67,27 @@ export class RemoteInstructorAssignmentRepository implements InstructorAssignmen
     return guard(() => fetchOne(classId, id));
   }
 
+  async createInClasses(classIds: string[], draft: AssignmentDraft): Promise<Result<InstructorAssignment[]>> {
+    if (classIds.length === 0) return fail(appError("validation", "Choose at least one class.", false));
+    const made: InstructorAssignment[] = [];
+    for (const classId of classIds) {
+      // Files are uploaded once with the first copy; the others link the same stored files.
+      const result = await this.create(classId, made[0] ? { ...draft, attachments: made[0].attachments } : draft);
+      if (!result.ok) {
+        if (made.length === 0) return result;
+        return fail(
+          appError(
+            result.error.code,
+            `Posted to ${made.length} of ${classIds.length} classes. The rest failed: ${result.error.message}`,
+            false,
+          ),
+        );
+      }
+      made.push(result.value);
+    }
+    return { ok: true, value: made };
+  }
+
   create(classId: string, draft: AssignmentDraft): Promise<Result<InstructorAssignment>> {
     return guard(async () => {
       const me = await myId();

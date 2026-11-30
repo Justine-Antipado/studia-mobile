@@ -48,3 +48,18 @@ export function useDeleteMaterial(classId: string) {
     invalidate: (id) => [listKey(classId), itemKey(classId, id)],
   });
 }
+
+/** Lessons of several classes at once (the AI quiz posts to every checked class). */
+export function useMaterialsOfClasses(classIds: string[]) {
+  const ids = [...classIds].sort();
+  return useQuery(
+    ids.length ? cacheKey("instructor", "materials-of", ids.join(",")) : null,
+    async () => {
+      const results = await Promise.all(ids.map((id) => materialRepository.listByClass(id)));
+      const failed = results.find((r) => !r.ok);
+      if (failed && !failed.ok) return failed;
+      return { ok: true as const, value: results.flatMap((r) => (r.ok ? r.value : [])) };
+    },
+    { ttlMs: TTL.live, enabled: ids.length > 0 },
+  );
+}

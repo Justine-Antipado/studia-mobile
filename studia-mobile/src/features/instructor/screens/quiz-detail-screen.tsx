@@ -4,17 +4,17 @@
 // Edit and Delete live in the ⋮ menu.
 import { useSafeRouter } from "@/shared/hooks/use-safe-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ActionMenu, Badge, Card, ConfirmDialog, HorizontalChipBar, ListState, PageTitle, formatDateTime } from "@/shared/components/ui";
 import { Screen } from "@/shared/components/ui/screen";
-import { TONES, type Tone } from "@/shared/constants/studia-colors";
+import { type Tone } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
 import { useRouteEnum, useRouteId } from "@/core/logic/route-params";
 import { useSafeBack } from "@/shared/hooks/use-safe-back";
+import { QuestionPreview } from "@/features/instructor/components/question-preview";
 import { QuizSubmissions } from "@/features/instructor/components/quiz-submissions";
 import { dueLabel } from "@/features/instructor/logic/format";
-import { OPTION_LABELS } from "@/features/instructor/logic/quiz-validation";
 import { useDeleteQuiz, useQuiz } from "@/features/instructor/hooks/use-quizzes";
 import type { QuizStatus } from "@/features/instructor/types/instructor";
 
@@ -91,18 +91,7 @@ export default function QuizDetailScreen() {
                 </Card>
 
                 {quiz.questions.map((q, i) => (
-                  <Card key={q.id}>
-                    <Text style={TYPE.bodyStrong}>{i + 1}. {q.text}</Text>
-                    {q.type === "multiple_choice" && q.options
-                      ? q.options.map((o, k) => (
-                          <Text key={k} style={[TYPE.muted, k === q.correctIndex && s.correct]}>
-                            {OPTION_LABELS[k]}. {o}
-                          </Text>
-                        ))
-                      : q.type === "identification"
-                        ? <Text style={TYPE.muted}>Answer: {q.correctAnswer} · Confirmed manually</Text>
-                        : <Text style={TYPE.muted}>Graded manually (essay)</Text>}
-                  </Card>
+                  <QuestionPreview key={q.id} index={i} question={q} />
                 ))}
               </>
             ) : (
@@ -124,7 +113,3 @@ export default function QuizDetailScreen() {
     </Screen>
   );
 }
-
-const s = StyleSheet.create({
-  correct: { color: TONES.green.strong },
-});

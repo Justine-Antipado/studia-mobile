@@ -3,15 +3,19 @@
 //   edit:   preloaded from the existing assignment INCLUDING its attachments (the repository
 //           replaces the attachment list, so dropping them here would delete them), due may be
 //           moved to any date so a passed deadline can be extended.
+//   create can post to several classes at once ("Post to"); each class gets its own copy.
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { ActionButton, Chip, ConfirmDialog, DateTimeField, FormField, PageTitle, SelectField, useToast } from "@/shared/components/ui";
+import { ActionButton, Chip, ConfirmDialog, DateTimeField, FormField, PageTitle, SelectField, useToast, type DropdownOption } from "@/shared/components/ui";
 import { AttachmentRow } from "@/shared/components/ui/attachment-row";
 import { Screen } from "@/shared/components/ui/screen";
+import { TONES } from "@/shared/constants/studia-colors";
 import { SPACE, TYPE } from "@/shared/constants/tokens";
 import { useForceBack, useSafeBack } from "@/shared/hooks/use-safe-back";
+import { ClassMultiPicker } from "@/features/instructor/components/class-multi-picker";
 import type { AssignmentDraft } from "@/features/instructor/data/assignments-repository";
+import { useInstructorClasses } from "@/features/instructor/hooks/use-classes";
 import { useFilePicker } from "@/features/instructor/hooks/use-file-picker";
 import { DUE_PRESETS, defaultDueDate, presetDue, validateDue } from "@/features/instructor/logic/assignment-schedule";
 import { validateAssignmentInstructions, validateAssignmentTitle, validatePoints } from "@/features/instructor/logic/validators";
@@ -44,6 +48,7 @@ export function AssignmentForm({
   submitLabel,
   fallback,
   discardTitle,
+  presetClassId,
   onSubmit,
   loading,
 }: {
@@ -52,11 +57,30 @@ export function AssignmentForm({
   submitLabel: string;
   fallback: Href;
   discardTitle: string;
-  onSubmit: (draft: AssignmentDraft) => Promise<{ ok: true } | { ok: false; message: string }>;
+  /** Create mode: the class the instructor came from, preselected in "Post to". */
+  presetClassId?: string | null;
+  /** `classIds` is only meaningful in create mode (the "Post to" selection, first = preset). */
+  onSubmit: (draft: AssignmentDraft, classIds: string[]) => Promise<{ ok: true } | { ok: false; message: string }>;
   loading: boolean;
 }) {
   const toast = useToast();
   const filePicker = useFilePicker();
+  const classes = useInstructorClasses();
+  // Sections of the subject the instructor came from are listed first (same as the quiz form).
+  const classOptions = useMemo<DropdownOption<string>[]>(() => {
+    const list = classes.data ?? [];
+    const subject = list.find((c) => c.id === presetClassId)?.code;
+    return [...list]
+      .sort(
+        (a, b) =>
+          Number(b.code === subject) - Number(a.code === subject) ||
+          a.code.localeCompare(b.code) ||
+          a.section.localeCompare(b.section),
+      )
+      .map((c) => ({ value: c.id, label: `${c.code} · ${c.section}`, description: c.title }));
+  }, [classes.data, presetClassId]);
+  const [classIds, setClassIds] = useState<string[]>(() => (presetClassId ? [presetClassId] : []));
+  const [classError, setClassError] = useState<string | null>(null);
   const start = useMemo<AssignmentFormInitial>(
     () =>
       initial ?? { title: "", instructions: "", dueAt: defaultDueDate(), points: 100 as number | null, allowLate: true, attachments: [] },
@@ -79,7 +103,8 @@ export function AssignmentForm({
     (grading === "ungraded" ? null : Number(points)) !== start.points ||
     (allowLate === "allowed") !== start.allowLate ||
     due.getTime() !== start.dueAt.getTime() ||
-    attachments.length !== start.attachments.length;
+    attachments.length !== start.attachments.length ||
+    (mode === "create" && (classIds.length !== 1 || classIds[0] !== presetClassId));
 
   const goBack = useSafeBack(fallback, { blocked: dirty, onBlocked: () => setConfirmDiscard(true) });
   const forceBack = useForceBack(fallback);
@@ -98,16 +123,21 @@ export function AssignmentForm({
       due: validateDue(due, mode),
     };
     setErrors(next);
-    if (next.title || next.instructions || next.points || next.due) return;
+    const noClass = mode === "create" && classIds.length === 0 ? "Choose at least one class." : null;
+    setClassError(noClass);
+    if (next.title || next.instructions || next.points || next.due || noClass) return;
 
-    const result = await onSubmit({
-      title,
-      instructions,
-      dueAt: due.toISOString(),
-      points: grading === "graded" ? Number(points) : null,
-      allowLate: allowLate === "allowed",
-      attachments,
-    });
+    const result = await onSubmit(
+      {
+        title,
+        instructions,
+        dueAt: due.toISOString(),
+        points: grading === "graded" ? Number(points) : null,
+        allowLate: allowLate === "allowed",
+        attachments,
+      },
+      classIds,
+    );
     if (!result.ok) toast.show(result.message, { tone: "red" });
   };
 
@@ -123,6 +153,17 @@ export function AssignmentForm({
         maxLength={100}
         error={errors.title}
       />
+      {mode === "create" ? (
+        <View style={{ gap: SPACE.xs }}>
+          <ClassMultiPicker
+            label="Post to"
+            options={classOptions}
+            value={classIds}
+            onChange={(ids) => { setClassIds(ids); setClassError(null); }}
+          />
+          {classError ? <Text style={[TYPE.caption, { color: TONES.red.strong }]}>{classError}</Text> : null}
+        </View>
+      ) : null}
       <FormField
         label="Instructions"
         value={instructions}

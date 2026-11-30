@@ -1,5 +1,6 @@
 // class-multi-picker.tsx — "Post to": one field that opens a checklist of the instructor's classes,
 // so the form stays the same height with 3 classes or 30. The first selected class is the main one.
+// Also used for other "pick several" lists, e.g. the lessons an AI quiz is drawn from.
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -12,11 +13,18 @@ export function ClassMultiPicker({
   options,
   value,
   onChange,
+  placeholder = "Choose one or more classes",
+  caption = "Each class gets its own copy, with its own submissions and grades.",
+  emptyText,
 }: {
   label: string;
   options: readonly DropdownOption<string>[];
   value: string[];
   onChange: (next: string[]) => void;
+  placeholder?: string;
+  caption?: string;
+  /** Shown inside the sheet when there is nothing to choose. */
+  emptyText?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.filter((o) => value.includes(o.value)).map((o) => o.label);
@@ -30,17 +38,18 @@ export function ClassMultiPicker({
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${summary || "no class selected"}. Tap to change`}
+        accessibilityLabel={`${label}: ${summary || placeholder}. Tap to change`}
         style={s.box}
       >
         <Text style={[s.value, !summary && s.placeholder]} numberOfLines={2}>
-          {summary || "Choose one or more classes"}
+          {summary || placeholder}
         </Text>
         <Icon name="chevron-down" size="sm" color={C.muted} />
       </Pressable>
-      <Text style={TYPE.caption}>Each class gets its own copy, with its own submissions and grades.</Text>
+      {caption ? <Text style={TYPE.caption}>{caption}</Text> : null}
 
       <BottomSheet visible={open} title={label} onClose={() => setOpen(false)}>
+        {options.length === 0 && emptyText ? <Text style={TYPE.muted}>{emptyText}</Text> : null}
         {options.map((o) => {
           const on = value.includes(o.value);
           return (

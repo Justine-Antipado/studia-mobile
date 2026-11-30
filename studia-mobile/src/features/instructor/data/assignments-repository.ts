@@ -17,6 +17,8 @@ export interface InstructorAssignmentRepository {
   listByClass(classId: string): Promise<Result<InstructorAssignment[]>>;
   get(classId: string, id: string): Promise<Result<InstructorAssignment | null>>;
   create(classId: string, draft: AssignmentDraft): Promise<Result<InstructorAssignment>>;
+  /** One copy per class (own submissions and grades). Attachments are uploaded once and shared. */
+  createInClasses(classIds: string[], draft: AssignmentDraft): Promise<Result<InstructorAssignment[]>>;
   update(classId: string, id: string, draft: AssignmentDraft): Promise<Result<InstructorAssignment>>;
   remove(classId: string, id: string): Promise<Result<void>>;
 }

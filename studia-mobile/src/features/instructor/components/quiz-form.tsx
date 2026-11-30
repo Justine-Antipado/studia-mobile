@@ -3,7 +3,7 @@
 // posted to several classes at once, with one shared schedule or one per class.
 // When students have already taken the quiz the questions are locked (shown read-only) and only
 // the title and schedule can change, mirroring the repository rule.
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { Href } from "expo-router";
 
@@ -24,6 +24,7 @@ import { SPACE, TYPE } from "@/shared/constants/tokens";
 import { useForceBack, useSafeBack } from "@/shared/hooks/use-safe-back";
 import { ClassMultiPicker } from "@/features/instructor/components/class-multi-picker";
 import { QuestionEditor } from "@/features/instructor/components/question-editor";
+import { QuestionPreview } from "@/features/instructor/components/question-preview";
 import { useInstructorClasses } from "@/features/instructor/hooks/use-classes";
 import {
   defaultSchedule,
@@ -34,7 +35,7 @@ import {
   validateSchedule,
 } from "@/features/instructor/logic/quiz-schedule";
 import { blankQuestion } from "@/features/instructor/logic/quiz-validation";
-import type { QuizDraft, QuizQuestion, QuizStatus } from "@/features/instructor/types/instructor";
+import type { Quiz, QuizDraft, QuizQuestion, QuizStatus } from "@/features/instructor/types/instructor";
 
 export type QuizFormInitial = {
   title: string;
@@ -102,6 +103,14 @@ function ScheduleDates({
 
 type Result = { ok: true } | { ok: false; message: string };
 
+export type AiGeneratorContext = {
+  /** The classes checked in "Post to"; the AI reads their lessons. */
+  classIds: string[];
+  hasQuestions: boolean;
+  /** Replaces the questions; the title is filled in only if the instructor left it empty. */
+  onGenerated: (questions: QuizQuestion[], suggestedTitle: string) => void;
+};
+
 export function QuizForm({
   mode,
   initial,
@@ -109,6 +118,8 @@ export function QuizForm({
   fallback,
   onSubmit,
   loading,
+  source = "manual",
+  generator,
 }: {
   mode: "create" | "edit";
   initial?: QuizFormInitial;
@@ -116,6 +127,10 @@ export function QuizForm({
   fallback: Href;
   onSubmit: (draft: QuizDraft, publish: boolean) => Promise<Result>;
   loading: boolean;
+  /** "ai" when the questions came from the AI synthesizer. */
+  source?: Quiz["source"];
+  /** AI mode: the generator panel, shown under "Post to". It reads the checked classes. */
+  generator?: (ctx: AiGeneratorContext) => ReactNode;
 }) {
   const toast = useToast();
   const classes = useInstructorClasses();
@@ -139,7 +154,7 @@ export function QuizForm({
     const first = initial?.classId ?? presetClassId;
     return first ? [first] : [];
   });
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() => initial?.questions ?? [blankQuestion()]);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => initial?.questions ?? (source === "ai" ? [] : [blankQuestion()]));
   const [opening, setOpening] = useState<"now" | "scheduled">(initial?.opensAt ? "scheduled" : "now");
   const [dates, setDates] = useState<Dates>(() => ({
     opens: initial?.opensAt ? new Date(initial.opensAt) : suggestedOpen(),
@@ -158,8 +173,12 @@ export function QuizForm({
 
   const locked = (initial?.attemptCount ?? 0) > 0;
   const touch = () => setDirty(true);
-  const goBack = useSafeBack(fallback, { blocked: dirty, onBlocked: () => setConfirmDiscard(true) });
   const forceBack = useForceBack(fallback);
+
+  const goBack = useSafeBack(fallback, {
+    blocked: dirty,
+    onBlocked: () => setConfirmDiscard(true),
+  });
 
   const change = useCallback((id: string, patch: Partial<QuizQuestion>) => {
     setQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -175,6 +194,7 @@ export function QuizForm({
   const classLabel = (id: string) => classOptions.find((o) => o.value === id)?.label ?? "Class";
 
   const submit = async (publish: boolean) => {
+    if (source === "ai" && questions.length === 0) return setError("Generate the questions first.");
     const parsed = parseTimeLimit(limit);
     if (!parsed.ok) return setError(parsed.error);
     const scheduleOf = (d: Dates) => ({
@@ -198,7 +218,7 @@ export function QuizForm({
         title,
         classId: main?.classId ?? null,
         questions,
-        source: "manual",
+        source,
         schedule: main?.schedule ?? scheduleOf(dates),
         extraClasses,
       },
@@ -214,10 +234,10 @@ export function QuizForm({
   const published = initial?.status === "published";
 
   return (
-    <Screen role="instructor" scope={`instructor/${mode}-quiz`}>
+    <Screen role="instructor" scope={source === "ai" ? "instructor/ai-quiz" : `instructor/${mode}-quiz`}>
       <PageTitle
-        title={mode === "edit" ? "Edit Quiz" : "Create Quiz"}
-        subtitle="Multiple choice, identification or essay."
+        title={mode === "edit" ? "Edit Quiz" : source === "ai" ? "AI Quiz" : "Create Quiz"}
+        subtitle={source === "ai" ? "Questions come only from the lessons of the checked classes." : "Multiple choice, identification or essay."}
         onBack={goBack}
       />
 
@@ -235,6 +255,17 @@ export function QuizForm({
           }}
         />
       ) : null}
+
+      {generator?.({
+        classIds,
+        hasQuestions: questions.length > 0,
+        onGenerated: (qs, suggestedTitle) => {
+          setQuestions(qs);
+          setTitle((t) => t.trim() || suggestedTitle.slice(0, 80));
+          setError(null);
+          touch();
+        },
+      })}
 
       <Text style={TYPE.h2}>Schedule & rules</Text>
       <SelectField
@@ -298,6 +329,21 @@ export function QuizForm({
           </Text>
           <Text style={[TYPE.caption, { marginTop: SPACE.xs }]}>{`${questions.length} question${questions.length === 1 ? "" : "s"}`}</Text>
         </Card>
+      ) : source === "ai" ? (
+        // AI questions are reviewed, not typed: the same card as the quiz detail screen, with Remove.
+        questions.length > 0 ? (
+          <>
+            <Text style={TYPE.h2}>Review ({questions.length})</Text>
+            {questions.map((q, i) => (
+              <QuestionPreview
+                key={q.id}
+                index={i}
+                question={q}
+                footer={<ActionButton label="Remove" icon="trash-outline" variant="danger" onPress={() => remove(q.id)} />}
+              />
+            ))}
+          </>
+        ) : null
       ) : (
         <>
           {questions.map((q, i) => (
