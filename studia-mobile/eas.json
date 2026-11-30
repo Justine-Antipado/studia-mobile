@@ -28,6 +28,12 @@
         "EXPO_PUBLIC_API_URL": "https://studia-api-mu.vercel.app"
       }
     },
+    "preview-arm64": {
+      "extends": "preview",
+      "env": {
+        "STUDIA_ANDROID_ARCHS": "arm64-v8a"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "env": {
