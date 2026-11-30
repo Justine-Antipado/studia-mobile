@@ -19,8 +19,21 @@ const overQuota = () =>
     retryAfterSec: 600,
   });
 
+const FEATURE_NAME: Record<Feature, string> = {
+  chat: "AI chat",
+  quiz_synthesizer: "AI quiz generation",
+  summarizer: "AI lesson summaries",
+};
+
+const turnedOff = (feature: Feature) =>
+  new ApiError("AI_UNAVAILABLE", `${FEATURE_NAME[feature]} has been turned off by the administrator.`);
+
+const dailyLimit = () =>
+  new ApiError("AI_UNAVAILABLE", "The campus has reached today's AI limit. Please try again tomorrow.");
+
 /**
- * Takes this call's slot for the hour, or throws RATE_LIMITED. Returns the reservation to settle with
+ * Takes this call's slot for the hour, or throws RATE_LIMITED (hourly, per user) or AI_UNAVAILABLE
+ * (feature switched off, or the campus daily limit reached). Returns the reservation to settle with
  * `settleAi`; null when the row could not be created, which never blocks the answer.
  */
 export async function reserveAi(
@@ -38,6 +51,9 @@ export async function reserveAi(
   });
   if (error) {
     if (error.code === "22023") throw overQuota();
+    // The admin's switches and campus daily limit (settings.ai, migration 053).
+    if (error.code === "55000") throw turnedOff(feature);
+    if (error.code === "54000") throw dailyLimit();
     // Bookkeeping must not be the reason an answer fails; the hourly cap is best-effort if the
     // reservation itself is broken.
     console.error("[ai] reserve failed", error.code ?? "unknown");

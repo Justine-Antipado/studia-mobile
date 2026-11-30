@@ -45,9 +45,9 @@ export default function Help() {
         <Card title="About STUDIA">
           <p>
             STUDIA is a mobile-first, AI-assisted learning platform for Occidental Mindoro State
-            University — Mamburao Campus. It works like a classroom hub, with built-in AI for video
-            lesson transcription, instant summaries, smart task management and adaptive quiz
-            generation across the student and instructor apps.
+            University — Mamburao Campus. It works like a classroom hub, with built-in AI for lesson
+            summaries, a study chat that can answer from a class’s own lessons, and quiz generation
+            for instructors.
           </p>
           <p className="muted small">This admin portal{version ? ` targets STUDIA Mobile ${version}` : ''}. Support: the OMSU IT office.</p>
         </Card>

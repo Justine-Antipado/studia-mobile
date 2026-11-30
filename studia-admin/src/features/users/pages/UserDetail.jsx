@@ -168,11 +168,10 @@ export default function UserDetail() {
             </Card>
 
             <Card title="AI usage">
-              <div className="stat-grid stat-grid-2">
-                <StatCard label="Summarizer" value={user.aiUsage.summarizer} />
-                <StatCard label="Planner" value={user.aiUsage.planner} />
-                <StatCard label="Quiz synthesizer" value={user.aiUsage.quizSynthesizer} />
+              <div className="stat-grid stat-grid-3">
                 <StatCard label="Chat" value={user.aiUsage.chat} />
+                <StatCard label="Summarizer" value={user.aiUsage.summarizer} />
+                <StatCard label="Quiz generator" value={user.aiUsage.quizSynthesizer} />
               </div>
             </Card>
           </div>

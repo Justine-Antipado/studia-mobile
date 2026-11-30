@@ -1,9 +1,10 @@
 // Phase 6: AI usage and health — requests over time, per-feature latency and
-// error rate, the transcription queue and its failures, the monthly
-// quota/cost estimate, and the on/off switches the brief asks this page to
-// carry (the switches read settings.ai, the same source the phones use).
+// error rate, the campus daily limit, and the on/off switches. The switches
+// and the limit live in settings.ai and are enforced by reserve_ai_request
+// (migration 053) before any AI call, so turning one off reaches every phone.
 import { useState } from 'react';
 import * as aiRepo from '../data/aiRepository';
+import DailyLimitForm from '../components/DailyLimitForm';
 import FeatureToggles from '../components/FeatureToggles';
 import { FEATURE_LABELS } from '../logic/constants';
 import { formatDate, formatNumber, formatPercent } from '../../../core/logic/format';
@@ -34,17 +35,29 @@ export default function AiHealth() {
     }
   };
 
+  const handleSaveLimit = async (limit) => {
+    try {
+      const saved = await aiRepo.saveDailyLimit(limit);
+      const requestsQuota = saved.ai.dailyRequestLimit;
+      setData((prev) => prev && { ...prev, quota: { ...prev.quota, requestsQuota } });
+      showToast(`Daily AI limit set to ${formatNumber(requestsQuota)} requests.`);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
   const avgLatency = data
     ? Math.round(data.featureHealth.reduce((sum, f) => sum + f.avgLatencyMs, 0) / data.featureHealth.length)
     : 0;
   const avgErrorRate = data
     ? data.featureHealth.reduce((sum, f) => sum + f.errorRatePct, 0) / data.featureHealth.length
     : 0;
-  const quotaUsedPct = data ? Math.round((data.quota.requestsUsed / data.quota.requestsQuota) * 100) : 0;
+  // Capped: lowering the limit below today's count would otherwise push the bar past 100%.
+  const quotaUsedPct = data ? Math.min(100, Math.round((data.quota.requestsUsed / data.quota.requestsQuota) * 100)) : 0;
 
   return (
     <>
-      <PageHeader title="AI health" subtitle="Requests, queue health and feature switches for the AI core." />
+      <PageHeader title="AI health" subtitle="Requests, error rates, the daily limit and feature switches for the AI features." />
 
       {loading && (
         <>
@@ -87,44 +100,11 @@ export default function AiHealth() {
             </Card>
           </div>
 
-          <Card
-            title="Transcription queue"
-            subtitle={`${data.transcription.queued} queued${data.transcription.avgProcessingSec ? ` · ~${data.transcription.avgProcessingSec}s avg. processing` : ''}`}
-          >
-            {data.transcription.failures.length === 0 ? (
-              <p className="muted small">No transcription failures.</p>
-            ) : (
-              <ul className="dt-cards">
-                {data.transcription.failures.map((f) => (
-                  <li className="dt-card" key={f.id}>
-                    <div className="dt-card-head">
-                      <div className="dt-card-title">{f.title}</div>
-                    </div>
-                    <dl className="dt-card-body">
-                      <div className="dt-card-row">
-                        <dt>Class</dt>
-                        <dd>{f.className}</dd>
-                      </div>
-                      <div className="dt-card-row">
-                        <dt>Owner</dt>
-                        <dd>{f.ownerName}</dd>
-                      </div>
-                      <div className="dt-card-row">
-                        <dt>Posted</dt>
-                        <dd>{formatDate(f.postedAt)}</dd>
-                      </div>
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
           <div className="grid-2-1">
             <Card title="Feature switches" subtitle="Turn an AI feature off campus-wide without a deploy.">
               <FeatureToggles toggles={data.toggles} busyFeature={toggleBusy} onToggle={handleToggle} />
             </Card>
-            <Card title="Daily quota & cost">
+            <Card title="Campus daily limit" subtitle="When it is reached, AI answers stop for everyone until midnight.">
               <div
                 className="meter"
                 role="progressbar"
@@ -143,8 +123,12 @@ export default function AiHealth() {
               <p className="muted small">
                 {formatNumber(data.quota.requestsUsed)} / {formatNumber(data.quota.requestsQuota)} requests used today
               </p>
-              <p className="muted small">Estimated cost this month: ${data.quota.costEstimateUsd.toFixed(2)}</p>
               <p className="muted small">Resets {formatDate(data.quota.resetsOn)}</p>
+              <DailyLimitForm
+                limit={data.quota.requestsQuota}
+                usedToday={data.quota.requestsUsed}
+                onSave={handleSaveLimit}
+              />
             </Card>
           </div>
         </>

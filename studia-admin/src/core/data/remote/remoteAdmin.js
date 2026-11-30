@@ -100,7 +100,7 @@ const SETTINGS_DEFAULTS = {
   // the maintenance / required-update tab was removed.
   system: {},
   legal: { terms: '', privacy: '' },
-  ai: { summarizer: true, planner: true, quizSynthesizer: true, chat: true, language: 'English', dailyRequestLimit: 5000 },
+  ai: { summarizer: true, quizSynthesizer: true, chat: true, dailyRequestLimit: 5000 },
 };
 
 const withDefaults = (raw) => {
@@ -112,6 +112,16 @@ const withDefaults = (raw) => {
 
 const byDate = (key) => (a, b) => new Date(b[key]) - new Date(a[key]);
 
+/*
+ * The database still reports "planner" and "transcription" AI rows (the ai_feature enum from 006),
+ * but studia-api has no AI planner and nothing transcribes: lessons are marked ready on upload and a
+ * transcript is pasted by the instructor. They are always 0, so the portal drops them here.
+ */
+const RETIRED_AI = new Set(['planner', 'transcription']);
+const isRetiredAi = (name) => RETIRED_AI.has(String(name).toLowerCase());
+const withoutRetiredAi = (rows) => (rows ?? []).filter((r) => !isRetiredAi(r.feature));
+const withoutPlannerKey = ({ planner: _planner, ...rest } = {}) => rest;
+
 export const remoteAdmin = {
   async getNavCounts(options) {
     return rpc('admin_nav_counts', {}, options);
@@ -122,7 +132,7 @@ export const remoteAdmin = {
       rpc('admin_dashboard', {}, options, 'The dashboard could not load.'),
       pingApi(),
     ]);
-    return { ...data, systemHealth: { ...data.systemHealth, server } };
+    return { ...data, aiUsage: withoutRetiredAi(data.aiUsage), systemHealth: { ...data.systemHealth, server } };
   },
 
   /* ---- users ---- */
@@ -134,7 +144,10 @@ export const remoteAdmin = {
     });
   },
 
-  getUser: (id, options) => rpc('admin_user', { p_id: String(id) }, options, 'This profile could not load.'),
+  async getUser(id, options) {
+    const user = await rpc('admin_user', { p_id: String(id) }, options, 'This profile could not load.');
+    return user && { ...user, aiUsage: withoutPlannerKey(user.aiUsage) };
+  },
 
   async deleteUsers(ids) {
     await rpc('admin_delete_users', { p_ids: ids }, {}, 'The users could not be deleted.');
@@ -194,7 +207,15 @@ export const remoteAdmin = {
   },
 
   /* ---- AI ---- */
-  getAiHealth: (options) => rpc('admin_ai_health', {}, options, 'AI health could not load.'),
+  async getAiHealth(options) {
+    const data = await rpc('admin_ai_health', {}, options, 'AI health could not load.');
+    return {
+      ...data,
+      usageByFeature: withoutRetiredAi(data.usageByFeature),
+      featureHealth: withoutRetiredAi(data.featureHealth),
+      toggles: withoutPlannerKey(data.toggles),
+    };
+  },
 
   async updateAiFeature(feature, enabled) {
     const data = await rpc('admin_update_ai_feature', { p_feature: feature, p_enabled: enabled }, {}, 'The AI setting could not be saved.');

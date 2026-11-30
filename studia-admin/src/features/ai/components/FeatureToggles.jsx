@@ -1,7 +1,11 @@
 import { FEATURE_LABELS } from '../logic/constants';
 import { Toggle } from '../../../shared/components/ui';
 
-/** One switch per AI feature — turns a feature off campus-wide without a deploy. */
+/**
+ * One switch per AI feature — turns a feature off campus-wide without a deploy. The database refuses
+ * the next AI call of a switched-off feature (reserve_ai_request, migration 053) and the app shows
+ * the user that the administrator turned it off. Answers already saved (a lesson's summary) stay.
+ */
 export default function FeatureToggles({ toggles, busyFeature, onToggle }) {
   return (
     <ul className="toggle-list">
