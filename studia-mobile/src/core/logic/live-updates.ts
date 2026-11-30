@@ -21,6 +21,8 @@ import type { Role } from "@/core/types/role";
 const BATCH_MS = 400;
 /** ...and a busy class (everyone submitting at once) causes at most one per this long. */
 const MIN_GAP_MS = 3_000;
+/** How often the open app re-reads its own account status (fallback for a missed 'account' signal). */
+const ACCOUNT_POLL_MS = 20_000;
 
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 let refreshedAt = 0;
@@ -41,8 +43,14 @@ type StatusRow = { status?: string; deleted_at?: string | null } | null | undefi
 const isBlocked = (row: StatusRow) => !row || row.status !== "active" || !!row.deleted_at;
 
 /** Ends the session and sends the device to /auth with a banner explaining why. */
+let forcingSignOut = false;
 function forceSignOutBlocked(role: Role): void {
-  void signOut();
+  // The poll, the signal and a foreground check can all land at once: sign out only one time.
+  if (forcingSignOut) return;
+  forcingSignOut = true;
+  void signOut().finally(() => {
+    forcingSignOut = false;
+  });
   router.replace({ pathname: "/auth", params: { role, reason: "blocked" } });
 }
 
@@ -78,7 +86,16 @@ export function useLiveUpdates(): void {
       scheduleRefresh();
       void checkAccount(role);
     });
-    return () => sub.remove();
+    // Safety net for the 'account' signal: if Realtime is down or the event is lost, a deactivated
+    // user would otherwise keep using the app until the access token expires (up to an hour).
+    void checkAccount(role);
+    const poll = setInterval(() => {
+      if (AppState.currentState === "active") void checkAccount(role);
+    }, ACCOUNT_POLL_MS);
+    return () => {
+      sub.remove();
+      clearInterval(poll);
+    };
   }, [signedIn, role]);
 
   useEffect(() => {
