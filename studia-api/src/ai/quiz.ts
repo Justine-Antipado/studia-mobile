@@ -7,6 +7,7 @@
 // picked, still filtered by class) instead of a free-text topic, so the scope is always the class's files/links.
 import { z } from "zod";
 import { complete, parseJson, requestDeadline, type Completion } from "../lib/ai.js";
+import { completeNative } from "../lib/ai-native.js";
 import { reserveAi, settleAi } from "../lib/ai-guard.js";
 import { loadClassLessons, requireClass, type ClassInfo } from "../lib/class-lessons.js";
 import { adminClient } from "../lib/clients.js";
@@ -15,6 +16,7 @@ import { buildLessonContext, type LessonSource } from "../lib/lesson-context.js"
 import { requireMe } from "../lib/me.js";
 
 const RETRY_MIN_MS = 20_000;
+const MAX_VIDEOS = 3;
 
 const BLOOM = ["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"] as const;
 
@@ -46,7 +48,7 @@ const SYSTEM =
   "correctIndex is the 0-based index of the right option and should vary across questions; " +
   `bloom is one of ${BLOOM.join(", ")}, and the questions should cover a spread of those levels; ` +
   "no 'all of the above' or 'none of the above'; test understanding, not trivia.\n\n" +
-  "SCOPE: the class's lessons are given between <lesson> tags and they are your ONLY source. Every question and its correct " +
+  "SCOPE: the class's lessons are given between <lesson> tags (and as attached lesson videos, if any) and they are your ONLY source. Every question and its correct " +
   "answer must be taught in those lessons; do not ask about anything they do not cover, even if it is related, and do not use " +
   "general knowledge to fill a gap. Wrong options may be plausible distractors, but the right answer must come from the lessons. " +
   "Spread the questions across the lessons unless a focus topic is given. " +
@@ -77,7 +79,10 @@ export default endpoint(Body, async ({ classId, classIds, materialIds, topic, co
   if (lessons.length === 0) {
     throw new ApiError("CONFLICT", "This class has no lessons yet. Add a lesson in the Materials tab, then generate a quiz.");
   }
-  if (!lessons.some(hasContent)) {
+  // A YouTube link with no transcript has no text to read, so Gemini watches the video itself (as the
+  // summariser does). Capped: each video takes a good part of the 60 s request.
+  const videos = lessons.filter((l) => !l.text && l.youtubeId).slice(0, MAX_VIDEOS);
+  if (!lessons.some(hasContent) && videos.length === 0) {
     throw new ApiError(
       "CONFLICT",
       picked.length > 0
@@ -96,24 +101,58 @@ export default endpoint(Body, async ({ classId, classIds, materialIds, topic, co
     `Difficulty: ${difficulty}`,
   ].join("\n\n");
 
+  let watchVideos = videos.length > 0;
   let last: Completion | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     // A second try only when it can still finish: a long quiz takes most of a minute to write.
     if (attempt > 0 && deadline.left() < RETRY_MIN_MS) break;
     let result: Completion;
-    try {
-      result = await complete({
+    const maxTokens = Math.min(12000, 1500 + count * 300);
+    const textOnly = () =>
+      complete({
         messages: [
           { role: "system", content: SYSTEM },
           { role: "user", content: prompt },
         ],
         json: true,
-        maxTokens: Math.min(12000, 1500 + count * 300),
+        maxTokens,
         temperature: 0.5,
         budgetMs: deadline.left(),
         // Writing many questions is slow; the default 25 s per attempt would cut a 30-question quiz off.
         attemptMs: Math.min(deadline.left(), 20_000 + count * 1_000),
       });
+    try {
+      if (watchVideos) {
+        try {
+          result = await completeNative({
+            system: SYSTEM,
+            parts: [
+              ...videos.map((v) => ({ fileData: { fileUri: `https://www.youtube.com/watch?v=${v.youtubeId}` } })),
+              {
+                text:
+                  `The attached video${videos.length === 1 ? " is" : "s are"} lesson ${videos.length === 1 ? "video" : "videos"} of this class ` +
+                  `(${videos.map((v) => `"${v.title}"`).join(", ")}) and count as lessons too.\n\n${prompt}`,
+              },
+            ],
+            maxTokens,
+            temperature: 0.5,
+            lowMediaResolution: true,
+            budgetMs: deadline.left(),
+            timeoutMs: Math.min(deadline.left(), 50_000),
+          });
+        } catch (e) {
+          // Private, too long or no Gemini: fall back to the readable lessons if there are any.
+          if (!lessons.some(hasContent)) {
+            throw e instanceof ApiError && e.code === "AI_UNAVAILABLE"
+              ? new ApiError("AI_UNAVAILABLE", "The AI could not watch the chosen video. A private or very long video may not work; paste its transcript in the lesson instead.")
+              : e;
+          }
+          watchVideos = false;
+          result = await textOnly();
+        }
+      } else {
+        result = await textOnly();
+      }
     } catch (e) {
       await settleAi(db, reservation, { ok: false, errorCode: e instanceof ApiError ? e.code : "UNKNOWN" });
       throw e;

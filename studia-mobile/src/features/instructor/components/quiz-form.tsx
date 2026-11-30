@@ -129,8 +129,11 @@ export function QuizForm({
   loading: boolean;
   /** "ai" when the questions came from the AI synthesizer. */
   source?: Quiz["source"];
-  /** AI mode: the generator panel, shown under "Post to". It reads the checked classes. */
-  generator?: (ctx: AiGeneratorContext) => ReactNode;
+  /**
+   * AI mode: `fields` (lessons, count) sit under "Post to"; `action` (the Generate button) sits just
+   * above Save draft / Publish. Both read the checked classes.
+   */
+  generator?: { fields: (ctx: AiGeneratorContext) => ReactNode; action: (ctx: AiGeneratorContext) => ReactNode };
 }) {
   const toast = useToast();
   const classes = useInstructorClasses();
@@ -233,6 +236,17 @@ export function QuizForm({
 
   const published = initial?.status === "published";
 
+  const generatorCtx: AiGeneratorContext = {
+    classIds,
+    hasQuestions: questions.length > 0,
+    onGenerated: (qs, suggestedTitle) => {
+      setQuestions(qs);
+      setTitle((t) => t.trim() || suggestedTitle.slice(0, 80));
+      setError(null);
+      touch();
+    },
+  };
+
   return (
     <Screen role="instructor" scope={source === "ai" ? "instructor/ai-quiz" : `instructor/${mode}-quiz`}>
       <PageTitle
@@ -256,16 +270,7 @@ export function QuizForm({
         />
       ) : null}
 
-      {generator?.({
-        classIds,
-        hasQuestions: questions.length > 0,
-        onGenerated: (qs, suggestedTitle) => {
-          setQuestions(qs);
-          setTitle((t) => t.trim() || suggestedTitle.slice(0, 80));
-          setError(null);
-          touch();
-        },
-      })}
+      {generator?.fields(generatorCtx)}
 
       <Text style={TYPE.h2}>Schedule & rules</Text>
       <SelectField
@@ -358,9 +363,12 @@ export function QuizForm({
         </>
       )}
 
+      {generator?.action(generatorCtx)}
+
       {error ? <Text style={[TYPE.body, s.error]}>{error}</Text> : null}
 
-      {published ? (
+      {/* AI mode: nothing to save until questions were generated, so the buttons appear after. */}
+      {source === "ai" && questions.length === 0 ? null : published ? (
         <ActionButton label="Save changes" icon="checkmark" loading={loading && busyKind === "publish"} onPress={() => submit(true)} />
       ) : (
         <View style={{ flexDirection: "row", gap: SPACE.md }}>

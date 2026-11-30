@@ -16,6 +16,9 @@ const CACHE_ENTRIES = 80;
 
 export type ClassInfo = { id: string; subject_code: string; title: string };
 
+/** A lesson plus, for a YouTube link, its video id (the AI quiz can let Gemini watch it). */
+export type ClassLesson = LessonSource & { youtubeId: string | null };
+
 /** The class, only if this user teaches it or is enrolled in it. Throws otherwise. */
 export async function requireClass(db: Db, userId: string, classId: string): Promise<{ cls: ClassInfo; isOwner: boolean }> {
   const { data: cls } = await db
@@ -46,6 +49,8 @@ type Row = {
   transcript: { body: string; start_sec: number }[];
   summaries: { tldr: string | null; bullets: unknown }[];
   objectives: { body: string; position: number }[];
+  video_provider: string | null;
+  video_id: string | null;
 };
 
 /**
@@ -57,13 +62,13 @@ export async function loadClassLessons(
   classId: string | readonly string[],
   isOwner: boolean,
   materialIds?: readonly string[],
-): Promise<LessonSource[]> {
+): Promise<ClassLesson[]> {
   // Several ids only for the AI quiz, where the caller owns every one of them (checked by the caller).
   const classIds = typeof classId === "string" ? [classId] : [...classId];
   let query = db
     .from("materials")
     .select(
-      "title, file:files(bucket, object_path, extension, size_bytes), " +
+      "title, video_provider, video_id, file:files(bucket, object_path, extension, size_bytes), " +
         "transcript:material_transcript_lines(body, start_sec), " +
         "summaries:material_summaries(tldr, bullets), objectives:material_objectives(body, position)",
     )
@@ -76,13 +81,14 @@ export async function loadClassLessons(
   // Newest MAX_LESSONS, presented oldest first so "lesson 1" is the first one posted.
   const rows = ((data ?? []) as unknown as Row[]).reverse();
 
-  const lessons = rows.map((r) => {
+  const lessons: ClassLesson[] = rows.map((r) => {
     const bullets = r.summaries.find((s) => Array.isArray(s.bullets))?.bullets;
     return {
       title: r.title,
       summary: r.summaries.find((s) => s.tldr)?.tldr ?? "",
       bullets: Array.isArray(bullets) ? bullets.filter((b): b is string => typeof b === "string") : [],
       objectives: [...r.objectives].sort((a, b) => a.position - b.position).map((o) => o.body),
+      youtubeId: r.video_provider === "youtube" && r.video_id ? r.video_id : null,
       text: [...r.transcript]
         .sort((a, b) => a.start_sec - b.start_sec)
         .map((t) => t.body)
