@@ -1821,10 +1821,6 @@ export type Database = {
       admin_nav_counts: { Args: never; Returns: Json }
       admin_notifications: { Args: never; Returns: Json }
       admin_push_status: { Args: never; Returns: Json }
-      admin_reassign_classes: {
-        Args: { p_from: string; p_to: string }
-        Returns: Json
-      }
       admin_reports: { Args: never; Returns: Json }
       admin_save_settings: { Args: { p_patch: Json }; Returns: Json }
       admin_set_user_active: {

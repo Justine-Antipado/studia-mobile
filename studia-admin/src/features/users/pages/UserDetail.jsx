@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as usersRepo from '../data/usersRepository';
 import { ROUTES } from '../../../core/config/routes';
@@ -7,7 +7,6 @@ import { composeSection } from '../../../core/logic/validation';
 import ConfirmDialog from '../../../shared/components/ConfirmDialog';
 import EmptyState from '../../../shared/components/EmptyState';
 import { Icon } from '../../../shared/components/Icon';
-import Select from '../../../shared/components/Select';
 import PageHeader from '../../../shared/components/PageHeader';
 import { Skeleton, SkeletonCards } from '../../../shared/components/Skeleton';
 import StatCard from '../../../shared/components/StatCard';
@@ -28,16 +27,7 @@ export default function UserDetail() {
   const navigate = useNavigate();
   const { data: user, error, loading, reload } = useAsync((signal) => usersRepo.getUser(id, { signal }), [id]);
   const { data: impact, reload: reloadImpact } = useAsync(() => usersRepo.getUserImpact(id).catch(() => null), [id]);
-  // Other active instructors, as the new owner when this instructor's classes are moved.
-  const { data: instructors } = useAsync(
-    (signal) =>
-      user?.role === 'Instructor'
-        ? usersRepo.getUsers({ page: 1, pageSize: 500, filters: { role: 'Instructor', status: 'Active' } }, { signal })
-        : Promise.resolve(null),
-    [user?.role]
-  );
-  const [dialog, setDialog] = useState(null); // 'deactivate' | 'reactivate' | 'delete' | 'reassign'
-  const [newOwner, setNewOwner] = useState('');
+  const [dialog, setDialog] = useState(null); // 'deactivate' | 'reactivate' | 'delete'
   const [busy, setBusy] = useState(false);
   const { toast, showToast, showError, clearToast } = useToast();
 
@@ -46,16 +36,9 @@ export default function UserDetail() {
   // (migration 030). Same call to approve as to reactivate; different decision, different wording.
   const isPending = user?.status === 'Pending';
   const ownedClasses = impact?.classesOwned ?? 0;
-  const owners = useMemo(
-    () => (instructors?.data ?? []).filter((i) => i.id !== id).map((i) => ({ value: i.id, label: i.name })),
-    [instructors, id]
-  );
   const impactLines = impact ? IMPACT_LINES.filter(([k]) => impact[k] > 0).map(([k, w]) => `${impact[k]} ${w}${impact[k] === 1 ? '' : 's'}`) : [];
 
-  const close = () => {
-    setDialog(null);
-    setNewOwner('');
-  };
+  const close = () => setDialog(null);
 
   const run = async (action, done) => {
     setBusy(true);
@@ -219,18 +202,13 @@ export default function UserDetail() {
                   <Icon.Check /> {isPending ? 'Approve account' : 'Reactivate account'}
                 </button>
               )}
-              {user.role === 'Instructor' && ownedClasses > 0 && (
-                <button type="button" className="btn btn-ghost" onClick={() => setDialog('reassign')}>
-                  Reassign {ownedClasses} class{ownedClasses === 1 ? '' : 'es'}…
-                </button>
-              )}
             </div>
             <hr />
             <h3>Delete permanently</h3>
             {ownedClasses > 0 ? (
               <p className="muted">
                 This instructor still owns {ownedClasses} class{ownedClasses === 1 ? '' : 'es'}, so the account cannot be deleted.
-                Reassign the classes to another instructor first, or deactivate the account instead.
+                Deactivate the account instead.
               </p>
             ) : (
               <p className="muted">Removes the profile and everything listed in the confirmation. This cannot be undone.</p>
@@ -274,23 +252,6 @@ export default function UserDetail() {
             <b>{user?.name}</b> will be able to sign in again.
           </>
         )}
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={dialog === 'reassign'}
-        title={`Reassign ${ownedClasses} class${ownedClasses === 1 ? '' : 'es'}`}
-        confirmLabel="Reassign"
-        tone="primary"
-        busy={busy}
-        confirmDisabled={!newOwner}
-        onConfirm={() => run(() => usersRepo.reassignClasses(id, newOwner), 'Classes reassigned.')}
-        onClose={close}
-      >
-        <p>Every class of <b>{user?.name}</b> moves to the instructor you pick, with all its lessons, quizzes and student work.</p>
-        <div className="field">
-          <span>New owner</span>
-          <Select label="New owner" searchable value={newOwner} placeholder="Choose an active instructor" options={owners} onChange={setNewOwner} />
-        </div>
       </ConfirmDialog>
 
       <ConfirmDialog

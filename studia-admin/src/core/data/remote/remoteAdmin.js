@@ -148,10 +148,6 @@ export const remoteAdmin = {
     return true;
   },
 
-  async reassignClasses(fromId, toId) {
-    return rpc('admin_reassign_classes', { p_from: String(fromId), p_to: String(toId) }, {}, 'The classes could not be reassigned.');
-  },
-
   /* ---- classes ---- */
   async getClasses(params = {}, options) {
     const rows = await rpc('admin_classes', {}, options, 'Classes could not load.');
