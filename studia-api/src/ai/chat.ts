@@ -7,7 +7,7 @@
 // in ai_chat_messages (the owner can read their own thread through RLS) and logged in ai_requests.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { complete, type ChatMsg } from "../lib/ai.js";
+import { complete, requestDeadline, type ChatMsg } from "../lib/ai.js";
 import { reserveAi, settleAi } from "../lib/ai-guard.js";
 import { completeNative } from "../lib/ai-native.js";
 import { loadAttachment } from "../lib/chat-attachment.js";
@@ -71,6 +71,7 @@ const ROLE_RULES = {
 } as const;
 
 export default endpoint(Body, async ({ classId, threadId, message, file }, req) => {
+  const deadline = requestDeadline();
   const db = adminClient();
   const { user, profile } = await requireMe(db, req);
   const access = classId ? await requireClass(db, user.id, classId) : null;
@@ -132,8 +133,9 @@ export default endpoint(Body, async ({ classId, threadId, message, file }, req) 
           json: false,
           maxTokens: 4000,
           temperature,
+          budgetMs: deadline.left(),
         })
-      : await complete({ messages, maxTokens: 1500, temperature });
+      : await complete({ messages, maxTokens: 1500, temperature, budgetMs: deadline.left() });
   } catch (e) {
     await settleAi(db, reservation, { ok: false, errorCode: e instanceof ApiError ? e.code : "UNKNOWN" });
     throw e;

@@ -7,6 +7,7 @@
 import { clearAvatarCache } from "@/core/data/avatars";
 import { queryCache } from "@/core/data/cache/query-cache";
 import { endRemoteSession } from "@/core/data/supabase/end-session";
+import { clearCachedProfile } from "@/core/data/storage/cached-profile";
 import { setUser } from "@/core/data/storage/session-store";
 import { resetNotificationStream } from "@/core/logic/notification-stream";
 import { unregisterPushToken } from "@/core/logic/push-notifications";
@@ -17,6 +18,7 @@ export async function clearAllCaches(): Promise<void> {
   queryCache.clear();
   resetNotificationStream(); // the next account must not inherit "already announced" ids
   clearAvatarCache();
+  await clearCachedProfile(); // the offline-launch copy of this account's profile
   await clearImageCache();
 }
 

@@ -4,12 +4,15 @@
 //   - email/domain, password strength, role/status gates, OTP expiry + 5 attempts + 30 s resend,
 //     5-fails/1-min lockout, Google ID-token verification  -> studia-api (service role) + Auth hook/RLS
 //   - session storage -> expo-secure-store (core/data/supabase). Tokens never touch AsyncStorage.
+import NetInfo from "@react-native-community/netinfo";
+
 import { REMOTE_ENV } from "@/core/config/data-source";
+import { loadCachedProfile, saveCachedProfile } from "@/core/data/storage/cached-profile";
 import { createEphemeralClient, getSupabase, supabaseConfigured } from "@/core/data/supabase/client";
 import { isEndingSession } from "@/core/data/supabase/end-session";
-import { setUser } from "@/core/data/storage/session-store";
+import { getUser, setUser } from "@/core/data/storage/session-store";
 import { toProfile } from "@/features/auth/logic/user-profile";
-import { post, schemas, type ProfileDto, type SessionDto } from "@/features/auth/data/auth-api";
+import { post, ProfileSchema, schemas, type ProfileDto, type SessionDto } from "@/features/auth/data/auth-api";
 import {
   composeSection,
   isStrongPassword,
@@ -62,11 +65,11 @@ function assertNotBlocked(p: ProfileDto): void {
   if (p.status === "inactive") throw new AuthError("ACCOUNT_INACTIVE", BLOCKED_MESSAGE);
 }
 
-const toSession = (profile: ProfileDto, s: SessionDto): Session => ({
-  user: toUser(profile),
-  accessToken: s.accessToken,
-  expiresAt: s.expiresAt,
-});
+const toSession = (profile: ProfileDto, s: SessionDto): Session => {
+  // Kept on the device so a later launch without signal still opens the app (see restore below).
+  if (profile.status === "active") void saveCachedProfile(profile.id, profile);
+  return { user: toUser(profile), accessToken: s.accessToken, expiresAt: s.expiresAt };
+};
 
 /** Persists the session in secure storage (supabase-js owns refresh from here on). */
 async function persist(s: SessionDto): Promise<void> {
@@ -247,7 +250,59 @@ export const remoteAuthService: AuthService = {
 
 /* ---------- session restore + server-side sign-out ---------- */
 
+type ProfileRead = { kind: "ok"; profile: ProfileDto } | { kind: "blocked" } | { kind: "unknown" };
+
+/** Reads the account row. Only a row that was actually read can say "blocked". */
+async function readProfile(uid: string): Promise<ProfileRead> {
+  const { data: row, error } = await getSupabase()
+    .from("users")
+    .select("id, role, full_name, email, course, year_level, section, department, phone, status, auth_provider, created_at")
+    .eq("id", uid)
+    .maybeSingle();
+  if (error) return { kind: "unknown" };
+  if (!row || row.status !== "active" || row.role === "admin") return { kind: "blocked" };
+  const profile: ProfileDto = {
+    id: row.id,
+    role: row.role,
+    fullName: row.full_name,
+    email: row.email,
+    course: row.course,
+    year: row.year_level,
+    section: row.section,
+    department: row.department,
+    phone: row.phone,
+    authProvider: row.auth_provider,
+    emailVerified: true,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+  void saveCachedProfile(uid, profile);
+  return { kind: "ok", profile };
+}
+
+/** After an offline launch: re-read the account as soon as the network is back. */
+function recheckWhenOnline(uid: string): void {
+  let busy = false;
+  const stop = NetInfo.addEventListener((state) => {
+    if (state.isConnected === false || busy) return;
+    busy = true;
+    void readProfile(uid).then(async (result) => {
+      busy = false;
+      if (result.kind === "unknown") return; // still no answer: wait for the next network change
+      stop();
+      if (isEndingSession()) return;
+      if (result.kind === "blocked") {
+        const { signOut } = await import("@/core/logic/sign-out");
+        await signOut();
+      } else {
+        setUser(toProfile(toUser(result.profile)));
+      }
+    });
+  });
+}
+
 let started = false;
+const SLOW_READ_MS = 2500; // under the 4 s the splash waits for sessionReady
 
 /** Reloads the stored session into the in-memory user store. Safe to call more than once. */
 export async function restoreRemoteSession(): Promise<void> {
@@ -263,33 +318,42 @@ export async function restoreRemoteSession(): Promise<void> {
 
   const { data } = await db.auth.getSession();
   if (!data.session) return;
-  const { data: row } = await db
-    .from("users")
-    .select("id, role, full_name, email, course, year_level, section, department, phone, status, auth_provider, created_at")
-    .eq("id", data.session.user.id)
-    .maybeSingle();
-  if (!row || row.status !== "active" || row.role === "admin") {
-    await db.auth.signOut({ scope: "local" }).catch(() => undefined);
-    return;
+  const uid = data.session.user.id;
+
+  const openWithCached = async () => {
+    const cached = ProfileSchema.safeParse(await loadCachedProfile(uid));
+    if (cached.success && cached.data.status === "active") setUser(toProfile(toUser(cached.data)));
+  };
+  const apply = async (result: ProfileRead) => {
+    if (result.kind === "ok") {
+      setUser(toProfile(toUser(result.profile)));
+    } else if (result.kind === "blocked") {
+      if (isEndingSession()) return;
+      if (getUser()) {
+        // Already opened with the cached profile: end it the normal way (caches purged too).
+        const { signOut } = await import("@/core/logic/sign-out");
+        await signOut();
+      } else {
+        await db.auth.signOut({ scope: "local" }).catch(() => undefined);
+      }
+    } else {
+      // The read failed (offline, a server hiccup). That is not proof the account was deactivated,
+      // so the session stays: open with the last profile seen on this device, and ask the server
+      // again once the connection is back.
+      if (!getUser()) await openWithCached();
+      recheckWhenOnline(uid);
+    }
+  };
+
+  const reading = readProfile(uid);
+  // A weak signal can take longer than the splash waits (4 s, auth-service.ts). Do not let a slow
+  // answer look like a sign-out: open with the cached profile and let the real answer land later.
+  const first = await Promise.race([reading, new Promise<null>((r) => setTimeout(() => r(null), SLOW_READ_MS))]);
+  if (first) {
+    await apply(first);
+  } else {
+    await openWithCached();
+    void reading.then(apply).catch(() => undefined);
   }
-  setUser(
-    toProfile(
-      toUser({
-        id: row.id,
-        role: row.role,
-        fullName: row.full_name,
-        email: row.email,
-        course: row.course,
-        year: row.year_level,
-        section: row.section,
-        department: row.department,
-        phone: row.phone,
-        authProvider: row.auth_provider,
-        emailVerified: true,
-        status: row.status,
-        createdAt: row.created_at,
-      }),
-    ),
-  );
   void import("@/features/shared-screens/data/profile-repository").then((m) => m.profileRepository.loadAvatar());
 }

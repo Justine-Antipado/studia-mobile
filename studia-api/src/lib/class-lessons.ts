@@ -85,11 +85,21 @@ export async function loadClassLessons(db: Db, classId: string, isOwner: boolean
   for (let at = 0; at < unread.length; at += PARALLEL_READS) {
     await Promise.all(
       unread.slice(at, at + PARALLEL_READS).map(async ({ i, file }) => {
-        lessons[i]!.text = await fileText(db, file, Date.now() < deadline);
+        // A big file still downloading at the deadline is not waited for (it used to be, and could
+        // push the request past the 60 s limit). It keeps going and lands in the cache if it can.
+        lessons[i]!.text = Date.now() < deadline ? await withinMs(fileText(db, file, true), deadline - Date.now(), "") : await fileText(db, file, false);
       }),
     );
   }
   return lessons;
+}
+
+function withinMs<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), Math.max(0, ms));
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 // Text per stored file, kept while the server instance stays warm. An uploaded file never changes

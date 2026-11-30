@@ -14,6 +14,10 @@ export async function complete(opts: {
   json?: boolean;
   maxTokens?: number;
   temperature?: number;
+  /** Time left for every attempt together (see requestDeadline). Default: ai-fallback's budget. */
+  budgetMs?: number;
+  /** Cap on one attempt. Default: ai-fallback's. */
+  attemptMs?: number;
 }): Promise<Completion> {
   const started = Date.now();
   return firstAnswer(
@@ -45,7 +49,21 @@ export async function complete(opts: {
         latencyMs: Date.now() - started,
       };
     },
+    { budgetMs: opts.budgetMs, attemptMs: opts.attemptMs },
   );
+}
+
+/**
+ * One deadline for a whole AI request. The function is killed at 60 s (vercel.json), and a killed
+ * function returns a non-JSON 504 the app cannot explain and leaves the quota row unsettled, so
+ * every step (reading lessons, each model attempt) works inside this instead of its own budget.
+ */
+export const FUNCTION_LIMIT_MS = 60_000;
+const RESERVE_MS = 6_000; // settling the quota row, saving history and sending the response
+
+export function requestDeadline(startedAt = Date.now()) {
+  const end = startedAt + FUNCTION_LIMIT_MS - RESERVE_MS;
+  return { end, left: () => Math.max(0, end - Date.now()) };
 }
 
 /** Parses a JSON answer even if the model wrapped it in a code fence or added a sentence around it. */

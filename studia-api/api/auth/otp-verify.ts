@@ -1,7 +1,7 @@
 // Verify a code. Attempts are counted here (max 5 per code); Supabase Auth checks the code itself.
 import { z } from "zod";
 import { adminClient, anonClient, untyped } from "../../src/lib/clients.js";
-import { ApiError, clientIp, endpoint } from "../../src/lib/http.js";
+import { ApiError, authRateLimited, clientIp, endpoint, isAuthRateLimit } from "../../src/lib/http.js";
 import {
   assertAccountUsable,
   consumeOtp,
@@ -35,6 +35,7 @@ export default endpoint(Body, async ({ email, purpose, code }, req) => {
   const { data, error } = await anonClient().auth.verifyOtp({ email, token: code, type: AUTH_TYPE[purpose] });
   if (error || !data.session || !data.user) {
     if (error && (error.status ?? 0) >= 500) throw error;
+    if (isAuthRateLimit(error)) throw authRateLimited(); // not the user's fault: never count it as a wrong code
     return registerWrongCode(db, otp); // always throws OTP_INVALID or OTP_LOCKED
   }
   await consumeOtp(db, otp);

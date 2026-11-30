@@ -47,6 +47,20 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Supabase Auth refused because of its own rate limit. Every Auth call comes from this server, so
+ * GoTrue sees one IP for the whole campus: these are shared limits, and the user should be told to
+ * wait, not that their code or password was wrong.
+ */
+export function isAuthRateLimit(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const { status, code } = e as { status?: unknown; code?: unknown };
+  return status === 429 || (typeof code === "string" && /^over_.*rate_limit$/.test(code));
+}
+
+export const authRateLimited = () =>
+  new ApiError("RATE_LIMITED", "A lot of people are signing in right now. Please wait a minute and try again.", { retryAfterSec: 60 });
+
 function cors(req: VercelRequest, res: VercelResponse): void {
   const origin = req.headers.origin;
   if (typeof origin === "string" && env.allowedOrigins().includes(origin)) {
@@ -98,6 +112,7 @@ export function endpoint<T>(schema: ZodType<T, z.ZodTypeDef, unknown>, run: (bod
       const body = schema.parse(req.body ?? {});
       res.status(200).json(await run(body, req));
     } catch (e) {
+      if (isAuthRateLimit(e) && !(e instanceof ApiError)) e = authRateLimited();
       if (e instanceof ApiError) {
         res.status(STATUS[e.code]).json({ error: { code: e.code, message: e.message, ...e.extra } });
       } else if (e instanceof ZodError) {

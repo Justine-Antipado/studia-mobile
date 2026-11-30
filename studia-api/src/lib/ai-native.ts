@@ -21,6 +21,8 @@ export async function completeNative(opts: {
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /** Time left for every attempt together. Default: ai-fallback's budget. */
+  budgetMs?: number;
   lowMediaResolution?: boolean;
 }): Promise<Completion> {
   const all = targets();
@@ -66,6 +68,6 @@ export async function completeNative(opts: {
       };
     },
     // A long video can take most of the time budget by itself.
-    { attemptMs: opts.timeoutMs ?? 30_000, rejected: UNREADABLE },
+    { attemptMs: opts.timeoutMs ?? 30_000, budgetMs: opts.budgetMs, rejected: UNREADABLE },
   );
 }

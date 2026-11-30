@@ -46,6 +46,7 @@ export function targets(env: Env = process.env): Target[] {
 
 const BUSY = "The AI assistant is busy right now. Please try again in a moment.";
 const LIMIT = "The AI service has reached its free limit for now. Please try again later.";
+export const SLOW = "The AI took too long to answer. Please try again, or ask for less (fewer questions or a shorter file).";
 
 export const unavailable = (message = BUSY) => new ApiError("AI_UNAVAILABLE", message);
 
@@ -67,7 +68,7 @@ export async function firstAnswer<T>(
 
   for (const [i, target] of queue.entries()) {
     const remaining = deadline - Date.now();
-    if (i > 0 && remaining < MIN_ATTEMPT_MS) break;
+    if (remaining < MIN_ATTEMPT_MS) break;
     if (i > 0 && target === queue[i - 1]) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
 
     const ctrl = new AbortController();
@@ -90,6 +91,7 @@ export async function firstAnswer<T>(
     console.error("[ai] attempt failed", target.model, status); // never log prompts or answers
   }
 
+  if (statuses.length === 0) throw unavailable(SLOW); // no time was left to even start
   if (opts.rejected && statuses.every((s) => s === 400)) throw unavailable(opts.rejected);
   throw unavailable(statuses.every((s) => s === 429) ? LIMIT : BUSY);
 }

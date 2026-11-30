@@ -20,7 +20,7 @@ const FIELDS: readonly FieldKey[] = [
 
 const Role = z.enum(["student", "instructor"]);
 const SessionSchema = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresAt: z.number() });
-const ProfileSchema = z.object({
+export const ProfileSchema = z.object({
   id: z.string(),
   role: Role,
   fullName: z.string(),
@@ -65,6 +65,9 @@ const ErrorBody = z.object({
 
 /* ---------- transport ---------- */
 
+const isAi = (path: string) => path.startsWith("ai/");
+const AI_SLOW = "The AI took too long to answer. Please try again, or ask for less (for a quiz, fewer questions).";
+
 export async function post<T>(
   path: string,
   body: unknown,
@@ -87,6 +90,10 @@ export async function post<T>(
       signal: ctrl.signal,
     });
   } catch {
+    // Our own timer fired: the server was reached but did not finish in time (a slow AI answer).
+    if (ctrl.signal.aborted) {
+      throw new AuthError("NETWORK", isAi(path) ? AI_SLOW : "The server took too long to answer. Please try again.");
+    }
     throw new AuthError("NETWORK", "Can't reach the server. Check your connection and try again.");
   } finally {
     clearTimeout(timer);
@@ -96,6 +103,10 @@ export async function post<T>(
   try {
     json = await res.json();
   } catch {
+    // Not our JSON: the platform answered instead (504 when the function ran past its time limit).
+    if (res.status === 504 || (res.status >= 500 && isAi(path))) {
+      throw new AuthError("UNKNOWN", isAi(path) ? AI_SLOW : "The server took too long to answer. Please try again.");
+    }
     throw new AuthError("UNKNOWN", "Something went wrong. Please try again.");
   }
 

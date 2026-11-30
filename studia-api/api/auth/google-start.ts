@@ -3,7 +3,7 @@
 // only receives a session after that code is verified, so the OTP really is a second factor.
 import { z } from "zod";
 import { adminClient, anonClient } from "../../src/lib/clients.js";
-import { ApiError, clientIp, endpoint } from "../../src/lib/http.js";
+import { ApiError, authRateLimited, clientIp, endpoint, isAuthRateLimit } from "../../src/lib/http.js";
 import { assertAccountUsable, assertCanSendOtp, getProfile, recordOtpSent, revokeSession } from "../../src/lib/auth-core.js";
 import { isCampusEmail } from "../../src/lib/policy.js";
 
@@ -22,6 +22,7 @@ export default endpoint(Body, async ({ idToken, role }, req) => {
     // Deactivated accounts are banned at the Auth layer too (migration 026), so a blocked user
     // never reaches the profile-status check below -- say so instead of a generic sign-in failure.
     if (error?.code === "user_banned") throw new ApiError("ACCOUNT_INACTIVE", "This account is deactivated");
+    if (isAuthRateLimit(error)) throw authRateLimited();
     if (error && (error.status ?? 0) >= 500) throw error;
     throw new ApiError("INVALID_CREDENTIALS", "Google sign-in failed. Please try again.");
   }

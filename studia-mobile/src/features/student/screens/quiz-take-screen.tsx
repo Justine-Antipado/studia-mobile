@@ -1,7 +1,7 @@
 // quiz-take-screen.tsx — modal: a Start screen first, then timer, progress and the questions; instant
 // rationale on the result screen. Before the opening time it only says when the quiz opens.
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { ActionButton, Card, ConfirmDialog, EmptyState, ListState, PageTitle, ProgressBar, formatDateTime, useToast } from "@/shared/components/ui";
@@ -97,25 +97,34 @@ export default function StudentQuizTake() {
 
   const answeredCount = Object.values(answers).filter((v) => v !== null && v !== "").length;
 
-  const submit = useMemo(
-    () => async () => {
-      if (!quiz) return;
-      const list: QuizAnswer[] = quiz.questions.map((q) => ({ questionId: q.id, response: answers[q.id] ?? null }));
-      const result = await submitAttempt.run(list);
-      if (result.ok) {
-        router.replace({ pathname: "/student/quiz-result", params: { classId, quizId, attemptId: result.value.id } });
-      } else {
-        toast.show(result.error.message, { tone: "red" });
-      }
-    },
-    [quiz, answers, submitAttempt, router, classId, quizId, toast],
-  );
+  // `submitting` blocks a second submit while one is in flight and after one succeeded (the screen
+  // re-renders before router.replace lands). `autoSubmitted` lets time-up submit only once: if that
+  // try fails (offline), the student taps Submit instead of the timer retrying in a loop.
+  const submitting = useRef(false);
+  const autoSubmitted = useRef(false);
+  const runSubmit = submitAttempt.run;
+
+  const submit = useCallback(async () => {
+    if (!quiz || submitting.current) return;
+    submitting.current = true;
+    const list: QuizAnswer[] = quiz.questions.map((q) => ({ questionId: q.id, response: answers[q.id] ?? null }));
+    const result = await runSubmit(list);
+    if (result.ok) {
+      router.replace({ pathname: "/student/quiz-result", params: { classId, quizId, attemptId: result.value.id } });
+    } else {
+      submitting.current = false;
+      toast.show(result.error.message, { tone: "red" });
+    }
+  }, [quiz, answers, runSubmit, router, classId, quizId, toast]);
 
   useEffect(() => {
     if (secondsLeft === null) return;
     if (secondsLeft <= 0) {
       // Time ran out while away: wait for the questions, so the submit lists every one of them.
-      if (ready) void submit();
+      if (ready && !autoSubmitted.current) {
+        autoSubmitted.current = true;
+        void submit();
+      }
       return;
     }
     const timer = setTimeout(() => setSecondsLeft((s) => (s ?? 1) - 1), 1000);

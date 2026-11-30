@@ -34,7 +34,7 @@ export default function AiQuizScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { goBack, discardDialog } = useUnsavedGuard(
+  const { goBack, forceBack, discardDialog } = useUnsavedGuard(
     presetClassId ? { pathname: "/instructor/class-detail", params: { id: presetClassId, tab: "Assessments" } } : "/instructor/home",
     topic.trim().length > 0 || questions.length > 0,
     "Discard this quiz?",
@@ -82,7 +82,7 @@ export default function AiQuizScreen() {
       return;
     }
     toast.show(publish ? "Quiz published" : "Draft saved", { tone: "green" });
-    goBack();
+    forceBack(); // saved, so nothing to discard: skip the unsaved-changes guard
   };
 
   return (
