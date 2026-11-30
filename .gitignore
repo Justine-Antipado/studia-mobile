@@ -23,3 +23,6 @@ credentials.json
 credentials/
 .vercel
 .env*
+
+# oversized APK (>100 MB, GitHub limit)
+/Studia-mobile universal.apk
