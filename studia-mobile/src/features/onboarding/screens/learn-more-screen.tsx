@@ -42,12 +42,6 @@ const studentFeatures: Feature[] = [
     title: "Smart Task & Study Planner",
     desc: "Reads your deadlines, readings, and exam dates, then builds an optimized daily study schedule.",
   },
-  {
-    icon: "help-circle",
-    color: C.primary,
-    title: "Interactive Practice Quizzes",
-    desc: "AI-generated flashcards and practice quizzes with instant rationale and feedback.",
-  },
 ];
 
 const instructorFeatures: Feature[] = [
@@ -72,7 +66,6 @@ const instructorFeatures: Feature[] = [
 ];
 
 const aiCore = [
-  "Speech-to-Text Transcription",
   "Automated Bullet & Concept Mapping",
   "AI Quiz Synthesizer",
 ];
@@ -191,8 +184,8 @@ export function LearnMoreView({ onBack }: { onBack: () => void }) {
               STUDIA Mobile is a mobile-first, AI-driven Learning Management
               System built for Occidental Mindoro State University – Mamburao
               Campus. Like collaborative platforms such as Google Classroom, it
-              adds native AI for video lesson transcription, instant
-              summarization, smart task management, and adaptive quiz generation
+              adds native AI for instant summarization of video lessons and
+              readings, smart task management, and adaptive quiz generation
               for both students and instructors.
             </Text>
           </View>
@@ -235,7 +228,7 @@ export function LearnMoreView({ onBack }: { onBack: () => void }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.aiTitle}>AI Core Engine</Text>
-                <Text style={s.aiSub}>LLM + Whisper</Text>
+                <Text style={s.aiSub}>LLM</Text>
               </View>
             </View>
             {aiCore.map((item) => (
