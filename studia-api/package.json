@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/policy.test.ts src/lib/lesson-context.test.ts src/lib/chat-attachment.test.ts"
+    "test": "tsx --test src/lib/policy.test.ts src/lib/lesson-context.test.ts src/lib/chat-attachment.test.ts src/lib/ai-fallback.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

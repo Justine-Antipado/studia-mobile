@@ -9,7 +9,7 @@ import { getSupabase } from "@/core/data/supabase/client";
 import { post } from "@/features/auth/data/auth-api";
 import { isAuthError } from "@/features/auth/types/auth-types";
 
-const AI_TIMEOUT_MS = 40_000;
+const AI_TIMEOUT_MS = 65_000; // longer than the server's 60 s cap, which covers trying several models
 
 export async function callAi<T>(
   path: string,

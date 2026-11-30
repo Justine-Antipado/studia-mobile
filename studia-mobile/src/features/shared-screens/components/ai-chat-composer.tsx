@@ -32,7 +32,8 @@ export function AiChatComposer({
     <View style={s.area}>
       {file ? (
         <View style={s.file}>
-          <AttachmentRow attachment={file} onRemove={onRemoveFile} />        </View>
+          <AttachmentRow attachment={file} onRemove={onRemoveFile} />
+        </View>
       ) : null}
 
       <View style={s.inputRow}>
