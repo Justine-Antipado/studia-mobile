@@ -18,6 +18,7 @@
     },
     "android": {
       "package": "com.group4.studiamobile",
+      "googleServicesFile": "./google-services.json",
       "predictiveBackGestureEnabled": false,
       "backgroundColor": "#F4F5F9",
       "adaptiveIcon": {
